@@ -1,13 +1,9 @@
 <h1 align="center">
-  <img src="media/wordmark.svg" width="430" alt="coloredstrings">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="media/header-dark.png">
+    <img src="media/header.png" width="100%" alt="coloredstrings — Python terminal styling. Rust preview. 21 nanoseconds per saved style on 32 characters on Apple M4. 16 million colors. Zero dependencies.">
+  </picture>
 </h1>
-
-<h3 align="center">21 nanoseconds. 16 million colors. Zero dependencies. ⚡</h3>
-
-<p align="center">
-  <strong>Write Python. Run Rust. Color anything.</strong><br>
-  21 ns to apply a saved style to 32 characters on Apple M4.
-</p>
 
 <p align="center">
   <a href="https://pypi.org/project/coloredstrings/"><img src="https://img.shields.io/pypi/v/coloredstrings?logo=pypi&amp;logoColor=white" alt="PyPI version"></a>
@@ -67,7 +63,10 @@ print(error("Connection failed"))
 
 🔥 **Fastest of seven libraries in our red text benchmark.** Calling `cs.red(text)` took **31 ns**. Reusing `error = cs.red.bold` took **21 ns** per call.
 
-![Median time to color 32 characters red, from 31 ns for coloredstrings to 1,979 ns for colored](media/benchmark.svg)
+![Median time to color text red. coloredstrings leads at 31 ns for 32 characters and 53 ns for 1,024 characters.](media/benchmark.svg)
+
+<details>
+<summary>View all timings as a table</summary>
 
 | Library | 32 characters | 1,024 characters |
 | --- | ---: | ---: |
@@ -78,6 +77,8 @@ print(error("Connection failed"))
 | Blessed | 389 ns | 694 ns |
 | Rich | 764 ns | 801 ns |
 | colored | 1,979 ns | 2,023 ns |
+
+</details>
 
 Apple M4 · CPython 3.11.15 · Native build · Median of 11 rounds, excluding imports and terminal I/O · [Run the benchmarks ↗](benchmarks/README.md)
 

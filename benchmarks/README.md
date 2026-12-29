@@ -13,6 +13,6 @@ The script verifies the output, warms up each case and measures 11 rounds in ran
 | 21 ns | `bold_red_reused` | `error(text)` after `error = cs.red.bold` |
 | 31 ns | `red` | `cs.red(text)` |
 
-Both numbers use 32 ASCII characters on Apple M4, macOS arm64, CPython 3.11.15 and a Rust release build. The chart uses the `red` case. Colorama uses concatenation with precomputed ANSI constants.
+Both numbers use 32 ASCII characters on Apple M4, macOS arm64, CPython 3.11.15 and a Rust release build. Both charts use the `red` case, with 32 and 1,024 characters on the same linear scale. Colorama uses concatenation with precomputed ANSI constants.
 
 Results depend on the workload. In the nested reset case, Colorama took 25 ns and coloredstrings took 93 ns. Only coloredstrings restored the outer color and bold style after the reset. Compare the printed escape sequences before interpreting that case.
