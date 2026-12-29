@@ -352,3 +352,33 @@ def test_palette_endpoints_are_valid():
     style = StyleBuilder(mode=ColorMode.EXTENDED_256)
     assert style.on.color256(0)("x") == "\x1b[48;5;0mx\x1b[49m"
     assert style.color256(255)("x") == "\x1b[38;5;255mx\x1b[39m"
+
+
+def test_reused_style_keeps_overrides_local(style: StyleBuilder) -> None:
+    rgb = style.color_mode(ColorMode.TRUE_COLOR).rgb(1, 2, 3).bold
+    expected = "\x1b[38;2;1;2;3m\x1b[1mx\x1b[22m\x1b[39m"
+    assert rgb("x") == expected
+    assert rgb("x", mode=ColorMode.NO_COLOR) == "x"
+    assert rgb("x", mode=ColorMode.ANSI_16) == style.rgb(1, 2, 3).bold("x")
+    assert rgb("x") == expected
+    assert rgb.color_mode(ColorMode.NO_COLOR)("x") == "x"
+
+
+def test_repeated_chains_keep_themes_and_links_separate(style: StyleBuilder) -> None:
+    a = style.extend(status="red")
+    b = style.extend(status="blue")
+    for theme, color in [(a, "red"), (b, "blue"), (a, "red")]:
+        assert theme.bold.status("x") == style.bold.rgb(color)("x")
+        link = theme.red.link(color).bold
+        assert f"\x1b]8;;{color}\x1b\\" in link("x")
+        assert link("x") == style.red.bold.link(color)("x")
+
+
+def test_reused_style_restores_nested_codes_and_crlf(style: StyleBuilder) -> None:
+    red = style.red
+    assert red("plain") == "\x1b[31mplain\x1b[39m"
+    assert red("a\x1b[39mb\r\nc\x1b[0md") == (
+        "\x1b[31ma\x1b[39m\x1b[31mb\x1b[39m\r\n\x1b[31mc\x1b[0m\x1b[31md\x1b[39m"
+    )
+    assert red("") == ""
+    assert red(0, False, sep=":") == "\x1b[31m0:False\x1b[39m"

@@ -2,12 +2,34 @@ from __future__ import annotations
 
 import dataclasses
 import warnings
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
+from functools import cached_property, wraps
 from typing import TextIO, TypeAlias, overload
 
 from coloredstrings import color_support, stylize, types, utils
 
 RgbTuple: TypeAlias = tuple[int, int, int]
+
+
+def _reuse_style(
+    build: Callable[[StyleBuilder], StyleBuilder],
+) -> Callable[[StyleBuilder], StyleBuilder]:
+    # Keep one transition per property. Caching children on their parents
+    # would retain arbitrarily long chains rooted at a module-level style.
+    last: tuple[StyleBuilder, StyleBuilder] | None = None
+
+    @wraps(build)
+    def get(parent: StyleBuilder) -> StyleBuilder:
+        nonlocal last
+        cached = last
+        if cached is not None and cached[0] is parent:
+            return cached[1]
+        child = build(parent)
+        if parent.url is None and not parent.extensions:
+            last = parent, child
+        return child
+
+    return get
 
 
 @dataclasses.dataclass(frozen=True)
@@ -49,60 +71,76 @@ class StyleBuilder:
         sep: str = " ",
         mode: types.ColorMode | None = None,
     ) -> str:
-        if mode is None:
-            mode = self.mode
+        text = str(args[0]) if len(args) == 1 else sep.join(map(str, args))
+        if mode is None or mode == self.mode:
+            codes = self._codes
+        elif mode == types.ColorMode.NO_COLOR:
+            codes = None
+        else:
+            codes = stylize._compile(mode, self.fg, self.bg, self.attrs, self.url)
 
-        text = sep.join(str(a) for a in args)
-        return stylize.stylize(
-            text=text,
-            mode=mode,
-            fg=self.fg,
-            bg=self.bg,
-            attrs=self.attrs,
-            only_visible_if_colors_enabled=self.only_visible_if_colors_enabled,
-            url=self.url,
-        )
+        if codes is None:
+            return "" if self.only_visible_if_colors_enabled else text
+        if text and "\x1b" not in text and "\n" not in text:
+            return f"{codes.prefix}{text}{codes.end}"
+        return codes.render(text, self.only_visible_if_colors_enabled)
+
+    @cached_property
+    def _codes(self) -> stylize._StyleCodes | None:
+        if self.mode == types.ColorMode.NO_COLOR:
+            return None
+        return stylize._compile(self.mode, self.fg, self.bg, self.attrs, self.url)
 
     def color_mode(self, mode: types.ColorMode) -> StyleBuilder:
         return dataclasses.replace(self, mode=mode)
 
     @property
+    @_reuse_style
     def on(self) -> StyleBuilder:
         return dataclasses.replace(self, next_color_for_bg=True)
 
     @property
+    @_reuse_style
     def black(self) -> StyleBuilder:
         return self._with_color(types.Ansi16Color.BLACK)
 
     @property
+    @_reuse_style
     def red(self) -> StyleBuilder:
         return self._with_color(types.Ansi16Color.RED)
 
     @property
+    @_reuse_style
     def green(self) -> StyleBuilder:
         return self._with_color(types.Ansi16Color.GREEN)
 
     @property
+    @_reuse_style
     def yellow(self) -> StyleBuilder:
         return self._with_color(types.Ansi16Color.YELLOW)
 
     @property
+    @_reuse_style
     def blue(self) -> StyleBuilder:
         return self._with_color(types.Ansi16Color.BLUE)
 
     @property
+    @_reuse_style
     def magenta(self) -> StyleBuilder:
         return self._with_color(types.Ansi16Color.MAGENTA)
 
     @property
+    @_reuse_style
     def cyan(self) -> StyleBuilder:
         return self._with_color(types.Ansi16Color.CYAN)
 
     @property
+    @_reuse_style
     def white(self) -> StyleBuilder:
         return self._with_color(types.Ansi16Color.WHITE)
 
     @property
+    @_reuse_style
     def bright_black(self) -> StyleBuilder:
         return self._with_color(types.Ansi16Color.BRIGHT_BLACK)
 
@@ -115,30 +153,37 @@ class StyleBuilder:
         return self.bright_black
 
     @property
+    @_reuse_style
     def bright_red(self) -> StyleBuilder:
         return self._with_color(types.Ansi16Color.BRIGHT_RED)
 
     @property
+    @_reuse_style
     def bright_green(self) -> StyleBuilder:
         return self._with_color(types.Ansi16Color.BRIGHT_GREEN)
 
     @property
+    @_reuse_style
     def bright_yellow(self) -> StyleBuilder:
         return self._with_color(types.Ansi16Color.BRIGHT_YELLOW)
 
     @property
+    @_reuse_style
     def bright_blue(self) -> StyleBuilder:
         return self._with_color(types.Ansi16Color.BRIGHT_BLUE)
 
     @property
+    @_reuse_style
     def bright_magenta(self) -> StyleBuilder:
         return self._with_color(types.Ansi16Color.BRIGHT_MAGENTA)
 
     @property
+    @_reuse_style
     def bright_cyan(self) -> StyleBuilder:
         return self._with_color(types.Ansi16Color.BRIGHT_CYAN)
 
     @property
+    @_reuse_style
     def bright_white(self) -> StyleBuilder:
         return self._with_color(types.Ansi16Color.BRIGHT_WHITE)
 
@@ -223,14 +268,17 @@ class StyleBuilder:
         return self.rgb(color_code)
 
     @property
+    @_reuse_style
     def reset(self) -> StyleBuilder:
         return self._with_attrs(types.Attribute.RESET)
 
     @property
+    @_reuse_style
     def bold(self) -> StyleBuilder:
         return self._with_attrs(types.Attribute.BOLD)
 
     @property
+    @_reuse_style
     def dim(self) -> StyleBuilder:
         return self._with_attrs(types.Attribute.DIM)
 
@@ -243,14 +291,17 @@ class StyleBuilder:
         return self.dim
 
     @property
+    @_reuse_style
     def italic(self) -> StyleBuilder:
         return self._with_attrs(types.Attribute.ITALIC)
 
     @property
+    @_reuse_style
     def underline(self) -> StyleBuilder:
         return self._with_attrs(types.Attribute.UNDERLINE)
 
     @property
+    @_reuse_style
     def blink(self) -> StyleBuilder:
         return self._with_attrs(types.Attribute.SLOW_BLINK)
 
@@ -259,10 +310,12 @@ class StyleBuilder:
         return self.blink
 
     @property
+    @_reuse_style
     def rapid_blink(self) -> StyleBuilder:
         return self._with_attrs(types.Attribute.RAPID_BLINK)
 
     @property
+    @_reuse_style
     def inverse(self) -> StyleBuilder:
         return self._with_attrs(types.Attribute.INVERSE)
 
@@ -271,6 +324,7 @@ class StyleBuilder:
         return self.inverse
 
     @property
+    @_reuse_style
     def hidden(self) -> StyleBuilder:
         return self._with_attrs(types.Attribute.HIDDEN)
 
@@ -279,6 +333,7 @@ class StyleBuilder:
         return self.hidden
 
     @property
+    @_reuse_style
     def strike(self) -> StyleBuilder:
         return self._with_attrs(types.Attribute.STRIKE)
 
@@ -287,10 +342,12 @@ class StyleBuilder:
         return self.strike
 
     @property
+    @_reuse_style
     def framed(self) -> StyleBuilder:
         return self._with_attrs(types.Attribute.FRAMED)
 
     @property
+    @_reuse_style
     def encircle(self) -> StyleBuilder:
         return self._with_attrs(types.Attribute.ENCIRCLE)
 
@@ -299,14 +356,17 @@ class StyleBuilder:
         return self.encircle
 
     @property
+    @_reuse_style
     def overline(self) -> StyleBuilder:
         return self._with_attrs(types.Attribute.OVERLINE)
 
     @property
+    @_reuse_style
     def double_underline(self) -> StyleBuilder:
         return self._with_attrs(types.Attribute.DOUBLE_UNDERLINE)
 
     @property
+    @_reuse_style
     def visible(self) -> StyleBuilder:
         return dataclasses.replace(self, only_visible_if_colors_enabled=True)
 

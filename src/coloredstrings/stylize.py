@@ -1,5 +1,7 @@
 import re
 from collections.abc import Iterable
+from functools import lru_cache
+from typing import NamedTuple
 
 from coloredstrings import ansi_conversions, types
 
@@ -22,11 +24,54 @@ def stylize(
     if mode == types.ColorMode.NO_COLOR:
         return "" if only_visible_if_colors_enabled else text
 
-    attrs = tuple(attrs)
-    reset = types.Attribute.RESET in attrs
-    if not text and (only_visible_if_colors_enabled or not reset):
-        return ""
+    return _compile(mode, fg, bg, attrs, url).render(
+        text, only_visible_if_colors_enabled
+    )
 
+
+class _StyleCodes(NamedTuple):
+    prefix: str
+    start: str
+    end: str
+    pairs: tuple[types.CodePair, ...]
+    reset: bool
+
+    def render(self, text: str, visible: bool) -> str:
+        if not text and (visible or not self.reset):
+            return ""
+
+        if "\x1b" in text:
+            # Preserve the inner closing codes and restore each outer style.
+            for pair in self.pairs:
+                text = text.replace(pair.end, pair.end + pair.start)
+            if _RESET in text:
+                text = text.replace(_RESET, _RESET + self.start)
+
+        if "\n" in text:
+            text = _RE_NEWLINE.sub(lambda m: self.end + m.group(1) + self.start, text)
+        return f"{self.prefix}{text}{self.end}"
+
+
+def _compile(
+    mode: types.ColorMode,
+    fg: types.Color | None,
+    bg: types.Color | None,
+    attrs: Iterable[types.Attribute],
+    url: str | None,
+) -> _StyleCodes:
+    if url is None:
+        return _cached_codes(mode, fg, bg, tuple(attrs))
+    return _build_codes(mode, fg, bg, tuple(attrs), url)
+
+
+def _build_codes(
+    mode: types.ColorMode,
+    fg: types.Color | None,
+    bg: types.Color | None,
+    attrs: tuple[types.Attribute, ...],
+    url: str | None = None,
+) -> _StyleCodes:
+    reset = types.Attribute.RESET in attrs
     pairs = []
     if fg is not None:
         pairs.append(code_pair(fg, is_bg=False, mode=mode))
@@ -42,27 +87,15 @@ def stylize(
             )
         )
 
-    if not pairs:
-        return (_RESET if reset else "") + text
-
     start = "".join(p.start for p in pairs)
-    # Close in reverse order to properly nest styles
     end = "".join(p.end for p in reversed(pairs))
+    return _StyleCodes(
+        (_RESET if reset else "") + start, start, end, tuple(pairs), reset
+    )
 
-    # For robustness: after any specific off-code in the text, re-enable by appending its on code.
-    if "\u001b" in text:
-        for p in pairs:
-            # Replace off with off + on (keep off too - important for some terminals)
-            text = text.replace(p.end, p.end + p.start)
 
-    # Also ensure generic RESET re-enables styles (important if text contains \x1b[0m)
-    if _RESET in text:
-        text = text.replace(_RESET, _RESET + start)
-
-    # Close and reopen styles around newlines so styles persist across lines
-    text = _RE_NEWLINE.sub(lambda m: end + m.group(1) + start, text)
-
-    return (_RESET if reset else "") + start + text + end
+# Keep arbitrary link destinations out of the shared cache.
+_cached_codes = lru_cache(maxsize=256)(_build_codes)
 
 
 def code_pair(
