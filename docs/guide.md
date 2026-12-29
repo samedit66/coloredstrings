@@ -163,4 +163,10 @@ print(filename("overrides.toml"))
 
 The ANSI codes are assembled when you call the style. The builder opens the foreground, background, and attributes around your text, then closes them in reverse order. With nested colors, it restores the outer color after the inner one closes. Across a line break, it closes and reopens the style so a background stays with its line. [StyleBuilder](../src/coloredstrings/style_builder.py) · [ANSI rendering](../src/coloredstrings/stylize.py)
 
-Working on a rendering bug? Include the smallest expression that shows it and the color mode you used. `repr(result)` makes a reset code much easier to spot in an issue. To run the suite locally with uv, use `uv sync --frozen` followed by `make check` (lint, formatting, type checks, and tests). Run `uv check --frozen` for type checks alone. [Report an issue](https://github.com/samedit66/coloredstrings/issues)
+Working on a rendering bug? Include the smallest expression that shows it and the color mode you used. `repr(result)` makes a reset code much easier to spot in an issue. [Report an issue](https://github.com/samedit66/coloredstrings/issues)
+
+### Local checks
+
+With uv, just, Node.js (for Pyright) and Rust with rustfmt and Clippy installed, run `just check`. Use `just test` for pytest alone, `just format` to refresh the type stubs and format Python and Rust, and `just hooks` to install optional prek hooks.
+
+Editors can suggest CSS colors on both `cs` and chained styles. Use `cs.rgb("ff8800")` for arbitrary hex values. Names added by `extend()` are resolved at runtime, so the checker cannot catch typos in custom theme keys.

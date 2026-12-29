@@ -1,7 +1,7 @@
 [project]
 name = "coloredstrings"
 version = "4.0.1"
-description = "Colorize Different."
+description = "Fast ANSI terminal styling for Python with automatic pure Python fallback."
 readme = "README.md"
 authors = [
     { name = "samedit66", email = "samedit66@yandex.ru" }
@@ -44,7 +44,8 @@ build-backend = "uv_build"
 
 [dependency-groups]
 dev = [
-    "pre-commit>=4.3.0",
+    "prek>=0.3,<1",
+    "pyright==1.1.414",
     "pytest>=8.4.1",
     "ruff>=0.12.11",
     "ty>=1.5.0,<2",
@@ -57,7 +58,7 @@ target-version = "py311"
 extend-select = ["ANN", "I", "RUF022"]
 
 [tool.ruff.lint.per-file-ignores]
-"tests/test_chalk.py" = ["ANN"]
+"tests/test_styles.py" = ["ANN"]
 "tests/test_logger.py" = ["ANN"]
 "tests/test_utils.py" = ["ANN"]
 
@@ -65,7 +66,7 @@ extend-select = ["ANN", "I", "RUF022"]
 python-version = "3.11"
 
 [tool.ty.src]
-include = ["src", "tests", "examples"]
+include = ["src", "tests", "examples", "scripts"]
 
 [tool.ty.rules]
 blanket-ignore-comment = "error"
