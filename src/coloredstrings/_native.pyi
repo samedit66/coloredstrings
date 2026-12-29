@@ -89,3 +89,84 @@ def stylize(
 ) -> str: ...
 def color_codes(value: Color, background: bool, depth: int) -> tuple[str, str]: ...
 def rgb_from_hex_or_named_color(color: str) -> Rgb: ...
+def click_style(
+    text: object,
+    fg: str | int | RgbTuple | None = None,
+    bg: str | int | RgbTuple | None = None,
+    bold: bool | None = None,
+    dim: bool | None = None,
+    underline: bool | None = None,
+    overline: bool | None = None,
+    italic: bool | None = None,
+    blink: bool | None = None,
+    reverse: bool | None = None,
+    strikethrough: bool | None = None,
+    reset: bool = True,
+) -> str: ...
+def term_style(
+    text: object,
+    color: str | RgbTuple | None,
+    on_color: str | RgbTuple | None,
+    attrs: Iterable[str] | None,
+) -> str: ...
+def sgr(code: int) -> str: ...
+def blessed_prefix(name: str) -> str: ...
+def blessed_text(prefix: str, text: str) -> str: ...
+def rich_text(body: str, style: str, no_color: bool) -> str: ...
+
+class Chalk:
+    def __init__(self, depth: int) -> None: ...
+    def __call__(
+        self, *args: object, sep: str = " ", mode: ColorMode | None = None
+    ) -> str: ...
+    def style(self, code: tuple[str, str] | tuple[int, int]) -> Chalk: ...
+    def rgb(self, r: int, g: int, b: int) -> Chalk: ...
+    def bg_rgb(self, r: int, g: int, b: int) -> Chalk: ...
+    def hex(self, hex: str) -> Chalk: ...
+    def bg_hex(self, hex: str) -> Chalk: ...
+    bg_black: Chalk
+    bg_black_bright: Chalk
+    bg_blue: Chalk
+    bg_blue_bright: Chalk
+    bg_cyan: Chalk
+    bg_cyan_bright: Chalk
+    bg_gray: Chalk
+    bg_green: Chalk
+    bg_green_bright: Chalk
+    bg_grey: Chalk
+    bg_magenta: Chalk
+    bg_magenta_bright: Chalk
+    bg_red: Chalk
+    bg_red_bright: Chalk
+    bg_white: Chalk
+    bg_white_bright: Chalk
+    bg_yellow: Chalk
+    bg_yellow_bright: Chalk
+    black: Chalk
+    black_bright: Chalk
+    blue: Chalk
+    blue_bright: Chalk
+    bold: Chalk
+    cyan: Chalk
+    cyan_bright: Chalk
+    dim: Chalk
+    gray: Chalk
+    green: Chalk
+    green_bright: Chalk
+    grey: Chalk
+    hidden: Chalk
+    inverse: Chalk
+    italic: Chalk
+    magenta: Chalk
+    magenta_bright: Chalk
+    overline: Chalk
+    red: Chalk
+    red_bright: Chalk
+    reset: Chalk
+    strikethrough: Chalk
+    underline: Chalk
+    visible: Chalk
+    white: Chalk
+    white_bright: Chalk
+    yellow: Chalk
+    yellow_bright: Chalk
