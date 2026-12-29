@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="860" height="418" viewBox="0 0 860 418" role="img" aria-labelledby="title description">
+  <title id="title">Time to color 32 characters red</title>
+  <desc id="description">Median time in nanoseconds. Lower is faster. coloredstrings 31, Colorama 39, Click 190, termcolor 193, Blessed 389, Rich 764, colored 1979.</desc>
+  <style>
+    text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; fill: #20283e; font-size: 17px }
+    .card { fill: #f7f9fd; stroke: #dce3ef }
+    .grid { stroke: #d9e0ed; stroke-dasharray: 4 5 }
+    .sub { fill: #52617a; font-size: 14px }
+    .bar { fill: #8899b7 }
+    .highlight { fill: #e8e4ff }
+    .best { fill: #5634ce; font-weight: bold }
+    .time { font-family: ui-monospace, Menlo, monospace; text-anchor: end }
+    .heading { font-size: 21px; font-weight: bold }
+    @media (prefers-color-scheme: dark) {
+      text { fill: #e7edf8 }
+      .card { fill: #141a26; stroke: #30394d }
+      .grid { stroke: #374156 }
+      .sub { fill: #a7b5cf }
+      .bar { fill: #7286a8 }
+      .highlight { fill: #2e2651 }
+      .best { fill: #c4b5ff }
+    }
+  </style>
+  <rect x="1" y="1" width="858" height="416" rx="18" class="card"/>
+  <path d="M37 24l-11 15h9l-3 11 15-18h-9l4-8z" fill="#ff8047"/>
+  <text x="58" y="44" class="heading">32 characters in red</text>
+  <text x="828" y="43" class="sub" text-anchor="end">Nanoseconds per call · Lower is faster</text>
+  <rect x="15" y="68" width="830" height="41" rx="9" class="highlight"/>
+  <path class="grid" d="M196 68v301 M326 68v301 M456 68v301 M586 68v301 M716 68v301"/>
+  <g transform="translate(0 89)">
+    <text x="30" y="6" class="best">coloredstrings</text>
+    <rect x="196" y="-8" width="8.06" height="16" rx="3" fill="#8662ff"/>
+    <text x="828" y="6" class="time best">31 ns</text>
+  </g>
+  <g transform="translate(0 132)">
+    <text x="30" y="6">Colorama</text>
+    <rect x="196" y="-8" width="10.14" height="16" rx="3" class="bar"/>
+    <text x="828" y="6" class="time">39 ns</text>
+  </g>
+  <g transform="translate(0 175)">
+    <text x="30" y="6">Click</text>
+    <rect x="196" y="-8" width="49.40" height="16" rx="3" class="bar"/>
+    <text x="828" y="6" class="time">190 ns</text>
+  </g>
+  <g transform="translate(0 218)">
+    <text x="30" y="6">termcolor</text>
+    <rect x="196" y="-8" width="50.18" height="16" rx="3" class="bar"/>
+    <text x="828" y="6" class="time">193 ns</text>
+  </g>
+  <g transform="translate(0 261)">
+    <text x="30" y="6">Blessed</text>
+    <rect x="196" y="-8" width="101.14" height="16" rx="3" class="bar"/>
+    <text x="828" y="6" class="time">389 ns</text>
+  </g>
+  <g transform="translate(0 304)">
+    <text x="30" y="6">Rich</text>
+    <rect x="196" y="-8" width="198.64" height="16" rx="3" class="bar"/>
+    <text x="828" y="6" class="time">764 ns</text>
+  </g>
+  <g transform="translate(0 347)">
+    <text x="30" y="6">colored</text>
+    <rect x="196" y="-8" width="514.54" height="16" rx="3" class="bar"/>
+    <text x="828" y="6" class="time">1,979 ns</text>
+  </g>
+  <g text-anchor="middle">
+    <text x="196" y="391" class="sub">0</text>
+    <text x="326" y="391" class="sub">500</text>
+    <text x="456" y="391" class="sub">1,000</text>
+    <text x="586" y="391" class="sub">1,500</text>
+    <text x="716" y="391" class="sub">2,000</text>
+  </g>
+</svg>
