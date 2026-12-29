@@ -9,6 +9,7 @@ authors = [
 maintainers = [
     { name = "samedit66", email = "samedit66@yandex.ru" }
 ]
+license = "Apache-2.0"
 license-files = ["LICEN[CS]E*"]
 keywords = ["ansi", "color", "colour", "crossplatform", "terminal", "text"]
 requires-python = ">=3.11"
@@ -16,7 +17,6 @@ classifiers = [
     "Development Status :: 5 - Production/Stable",
     "Environment :: Console",
     "Intended Audience :: Developers",
-    "License :: OSI Approved :: Apache Software License",
     "Operating System :: OS Independent",
     "Programming Language :: Python",
     "Programming Language :: Python :: 3",
