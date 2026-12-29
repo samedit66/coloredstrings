@@ -1,0 +1,45 @@
+name: Bug report
+description: Report incorrect output, color detection or another reproducible problem.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        For security issues, follow the [private reporting instructions](https://github.com/samedit66/coloredstrings/security/policy).
+        Remove secrets and personal data from examples and logs.
+  - type: input
+    id: versions
+    attributes:
+      label: coloredstrings and Python versions
+      placeholder: "coloredstrings 4.0.1, CPython 3.13"
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Operating system, terminal and output destination
+      placeholder: "Windows 11, Windows Terminal, stdout redirected to a file"
+    validations:
+      required: true
+  - type: textarea
+    id: example
+    attributes:
+      label: Smallest example or steps to reproduce
+      description: Include any relevant command-line flags and color settings.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: What happened instead?
+      description: For styling bugs, paste the output of print(repr(result)).
+      render: text
+    validations:
+      required: true
