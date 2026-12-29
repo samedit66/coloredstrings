@@ -51,6 +51,14 @@ uv add coloredstrings
 
 Prefer pip? Run `pip install coloredstrings`.
 
+**Want the latest features?** Install the development version directly from `main`.
+
+```sh
+uv add git+https://github.com/samedit66/coloredstrings.git@main
+```
+
+Building from source requires [Rust](https://rustup.rs/).
+
 ```python
 import coloredstrings as cs
 
