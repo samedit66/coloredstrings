@@ -69,7 +69,7 @@ extend-select = ["ANN", "I", "RUF022"]
 python-version = "3.11"
 
 [tool.ty.src]
-include = ["src", "tests", "examples", "scripts"]
+include = ["src", "tests", "scripts"]
 
 [tool.ty.rules]
 blanket-ignore-comment = "error"

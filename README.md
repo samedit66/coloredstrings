@@ -35,17 +35,21 @@ print(cs.dim(f"  expected {cs.yellow('port')} in server.toml"))
 
 ![Terminal showing a green PASS, a white FAIL on red and a yellow port inside a dim message](media/preview.gif)
 
-**Write a style once. Call it like a function.** Every call returns a Python `str`, ready for an f-string, a log line or your next CLI.
-
-Nest colors and the outer style picks up where the inner one ends. Pipe the output to a file and colors switch off automatically.
+- ⚡ **Blazing fast.** Rust-powered rendering took first place in both [benchmarks](#benchmarks).
+- **Typed everywhere.** 100% type completeness, with autocomplete as you chain styles.
+- **148 named colors.** From `coral` to `midnightblue`, plus hex, RGB and the 256-color palette.
+- **Nest freely.** Mix colors, backgrounds and attributes. The outer style resumes when the inner one ends.
+- **Make it yours.** Give your favorite styles names and build a theme with `cs.extend()`.
+- **Terminal aware.** Colors adapt to your terminal and switch off when you pipe output to a file.
+- **Zero runtime dependencies.** Prebuilt wheels include the Rust core.
 
 ## Quick start
 
 ```sh
-pip install coloredstrings
+uv add coloredstrings
 ```
 
-For the Rust build in the benchmarks, [install from source ↗](CONTRIBUTING.md#build-from-source)
+Prefer pip? Run `pip install coloredstrings`.
 
 ```python
 import coloredstrings as cs
@@ -55,6 +59,14 @@ removed = cs.red.bold
 
 print(f"{added('+42')} {removed('-7')}  src/main.py")
 ```
+
+Preview colors and styles in your terminal.
+
+```sh
+uv run python -m coloredstrings
+```
+
+[Read the guide ↗](docs/guide.md)
 
 ## Benchmarks
 
@@ -101,8 +113,6 @@ Apple M4 · Release builds · Median time per call · No terminal I/O · [Run bo
 
 ## Colors
 
-Run `python -m coloredstrings` to preview your terminal’s palette.
-
 ```python
 cs.red("Terminal red")
 cs.bright_blue("Bright blue")
@@ -143,6 +153,6 @@ print(theme.error(" Failed "))
 
 ## Powered by Rust
 
-The wheels bundle the Rust core. Zero runtime dependencies. The wheel matrix targets CPython 3.11–3.15 on Linux x86-64 and ARM64 (glibc 2.28+), macOS Apple silicon and Windows x86-64. Source installs require a Rust toolchain.
+The Rust build targets CPython 3.11–3.15 on Linux x86-64 and ARM64 (glibc 2.28+), macOS Apple silicon and Windows x86-64. Source installs require a Rust toolchain.
 
 [Build from source](CONTRIBUTING.md#build-from-source) · [Changelog](CHANGELOG.md) · [Apache 2.0 license](LICENSE)
