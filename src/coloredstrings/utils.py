@@ -4,16 +4,10 @@ from coloredstrings import types
 
 _ANSI_ESCAPE = re.compile(
     r"""
-    \x1B  # ESC
-    (?:   # 7-bit C1 Fe (except CSI)
-        \]8;[^\x1b\x07;]*;[^\x1b\x07]*(?:\x1b\\|\x07)  # OSC 8 hyperlink
-    |   [@-Z\\-_]
-    |     # or [ for CSI, followed by a control sequence
-        \[
-        [0-?]*  # Parameter bytes
-        [ -/]*  # Intermediate bytes
-        [@-~]   # Final byte
-    )
+    (?:\x1b\]|\x9d) [^\x07\x1b\x9c]* (?:\x07|\x1b\\|\x9c)  # OSC through BEL or ST
+    | (?:\x1b\[|\x9b) [0-?]* [ -/]* [@-~]                  # CSI
+    | \x1b [ -/]+ [0-~]                                    # ESC with intermediates
+    | \x1b [0-Z\\^_`c]                                      # Short ESC except CSI and OSC
 """,
     re.VERBOSE,
 )
@@ -173,12 +167,7 @@ _NAMED_COLORS = {
 
 
 def strip_ansi(colored_text: str) -> str:
-    """
-    Removes from the given text all ANSI escape sequences.
-    These include: cursor positioning, erasing, scroll-region, cursor movement, and the usual SGR color/style codes.
-    """
-    # Taken from:
-    # https://stackoverflow.com/questions/14693701/how-can-i-remove-the-ansi-escape-sequences-from-a-string-in-python
+    """Remove CSI, terminated OSC and short terminal escape sequences."""
     return _ANSI_ESCAPE.sub("", colored_text)
 
 

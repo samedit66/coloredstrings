@@ -20,6 +20,16 @@ from coloredstrings import utils
         ("line\x1b[2K\x1b[0m", "line"),
         # 7-bit C1 single-character sequence (ESC followed by a single byte in @-Z\-_)
         ("hello\x1bKworld", "helloworld"),
+        ("\x1b72026 foo\x1b8", "2026 foo"),
+        ("\x1bcfoo\x1b=bar\x1b>", "foobar"),
+        ("\x1b(Bfoo\x1b(015", "foo15"),
+        ("\x9b31mred\x9b0m", "red"),
+        ("\x1b[38:2::255:0:0mfoo\x1b[5 q", "foo"),
+        ("a\x1b]0;title\x07b\x1b]2;title\x1b\\c", "abc"),
+        ("\x9d0;title\x9cfoo", "foo"),
+        ("\x1b]8;;url\x1b\\caption\x1b]8;;\x07", "caption"),
+        ("\x1b]8;;url\x07caption\x1b]8;;\x1b\\", "caption"),
+        ("foo\x1b]0;unfinished", "foo\x1b]0;unfinished"),
         # unicode and non-ASCII characters preserved
         ("привет\x1b[31mмир\x1b[0m", "приветмир"),
     ],

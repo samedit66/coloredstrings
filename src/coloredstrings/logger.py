@@ -1,10 +1,11 @@
 import copy
 import logging
-from typing import Literal
+import sys
+from typing import Literal, TextIO
 
-from coloredstrings import style_builder, types
+from coloredstrings import color_support, style_builder, types
 
-_sb = style_builder.StyleBuilder()
+_sb = style_builder.StyleBuilder(mode=types.ColorMode.TRUE_COLOR)
 
 _DEFAULT_LEVEL_COLORS = {
     logging.DEBUG: _sb.rgb(100, 200, 200),
@@ -32,8 +33,13 @@ class ColoredFormatter(logging.Formatter):
         colorize_msg: bool = False,
         *,
         mode: types.ColorMode | None = None,
+        stream: TextIO | None = None,
     ) -> None:
         super().__init__(fmt=fmt, datefmt=datefmt, style=style)
+        if mode is None:
+            mode = color_support.detect_color_support(
+                sys.stderr if stream is None else stream
+            )
         self.mode = mode
         self.colorize_level = colorize_level
         self.colorize_msg = colorize_msg

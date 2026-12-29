@@ -150,19 +150,19 @@ log.addHandler(console)
 log.warning("Skipping locked file %s", "index.db")
 ```
 
-A file handler attached to the same logger receives the original record, including its message template and arguments. The formatter uses the color mode detected for standard output when its module is imported unless you pass `mode=`. When stdout is redirected but the handler writes to stderr, choose the mode explicitly:
+A file handler attached to the same logger receives the original record, including its message template and arguments. By default, `ColoredFormatter` detects color support for `sys.stderr` at construction time, matching the default `logging.StreamHandler()`. For a different destination, pass the handler’s stream explicitly.
 
 ```python
 import sys
-from coloredstrings.color_support import detect_color_support
 
-console.setFormatter(ColoredFormatter(
+output = logging.StreamHandler(sys.stdout)
+output.setFormatter(ColoredFormatter(
     "%(levelname)s  %(message)s",
-    mode=detect_color_support(sys.stderr),
+    stream=output.stream,
 ))
 ```
 
-> **Warning:** A formatter does not infer the destination of its handler. Sharing one formatter between a terminal handler and a file handler also shares its color mode; use separate formatters with explicit modes.
+An explicit `mode=` overrides detection. Use separate formatters for different destinations and recreate the formatter if the stream changes.
 
 > **Warning:** Nested styling restores the standalone reset codes emitted by coloredstrings. External strings containing combined resets such as `\x1b[0;1m` or `\x1b[39;1m` can interrupt the outer style. This is not a general-purpose ANSI parser.
 
