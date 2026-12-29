@@ -5,6 +5,9 @@
   </picture>
 </h1>
 
+<h2 align="center">Good design shouldn't cost you speed.</h2>
+<p align="center">Expressive Python syntax with the performance of native Rust.</p>
+
 <p align="center">
   <a href="https://pypi.org/project/coloredstrings/"><img src="https://img.shields.io/pypi/v/coloredstrings?logo=pypi&amp;logoColor=white" alt="PyPI version"></a>
   <a href="https://pepy.tech/projects/coloredstrings"><img src="https://static.pepy.tech/badge/coloredstrings" alt="PyPI downloads"></a>
@@ -42,7 +45,7 @@ Nest colors and the outer style picks up where the inner one ends. Pipe the outp
 pip install coloredstrings
 ```
 
-Want the Rust build benchmarked below? It’s still on this branch. [Build it from source ↗](CONTRIBUTING.md#build-from-source)
+For the Rust build in the benchmarks, [install from source ↗](CONTRIBUTING.md#build-from-source)
 
 ```python
 import coloredstrings as cs
