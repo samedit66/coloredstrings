@@ -283,10 +283,17 @@ impl Plain {
 // and src.len() >= 4*N. Align the main stores and overlap the two edges so
 // neither needs a scalar loop. Overlap does not change the minimum.
 #[inline(never)]
-unsafe fn copy_long<T: Copy + Ord, const N: usize>(src: &[T], dst: *mut T) -> T {
+unsafe fn copy_long<T: Copy + Ord + From<u8>, const N: usize>(src: &[T], dst: *mut T) -> T {
     debug_assert_eq!(N * size_of::<T>(), 16);
     debug_assert!(src.len() >= 4 * N);
     let n = src.len();
+    #[cfg(all(target_arch = "aarch64", target_feature = "neon"))]
+    // Larger streaming copies favor the compact loop below.
+    if size_of::<T>() == 1 && (1024..65536).contains(&n) {
+        // SAFETY: this specialization copies one-byte CPython code units.
+        let low = unsafe { copy_bytes(src.as_ptr().cast(), dst.cast(), n) };
+        return T::from(low);
+    }
     let mut minima = *src.first_chunk::<N>().unwrap();
     unsafe {
         dst.cast::<[T; N]>().write(minima);
@@ -315,4 +322,43 @@ unsafe fn copy_long<T: Copy + Ord, const N: usize>(src: &[T], dst: *mut T) -> T 
         }
     }
     minima.into_iter().min().unwrap()
+}
+
+// SAFETY: disjoint buffers of at least n bytes, n >= 256. The first
+// block covers the gap before the aligned stores. The final block may
+// overlap earlier writes, always copying the same bytes from src.
+#[cfg(all(target_arch = "aarch64", target_feature = "neon"))]
+#[inline(always)]
+unsafe fn copy_bytes(src: *const u8, dst: *mut u8, n: usize) -> u8 {
+    use std::arch::aarch64::*;
+    debug_assert!(n >= 256);
+    unsafe {
+        let block = |offset: usize| {
+            let a = vld1q_u8(src.add(offset));
+            let b = vld1q_u8(src.add(offset + 16));
+            let c = vld1q_u8(src.add(offset + 32));
+            let d = vld1q_u8(src.add(offset + 48));
+            vst1q_u8(dst.add(offset), a);
+            vst1q_u8(dst.add(offset + 16), b);
+            vst1q_u8(dst.add(offset + 32), c);
+            vst1q_u8(dst.add(offset + 48), d);
+            vminq_u8(vminq_u8(a, b), vminq_u8(c, d))
+        };
+        let mut low = block(0);
+        let mut i = dst.align_offset(64);
+        while i <= n - 256 {
+            let a = vminq_u8(block(i), block(i + 64));
+            let b = vminq_u8(block(i + 128), block(i + 192));
+            low = vminq_u8(low, vminq_u8(a, b));
+            i += 256;
+        }
+        if i <= n - 128 {
+            low = vminq_u8(low, vminq_u8(block(i), block(i + 64)));
+            i += 128;
+        }
+        if n - i > 64 {
+            low = vminq_u8(low, block(i));
+        }
+        vminvq_u8(vminq_u8(low, block(n - 64)))
+    }
 }

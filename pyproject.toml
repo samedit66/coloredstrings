@@ -17,7 +17,10 @@ classifiers = [
     "Development Status :: 5 - Production/Stable",
     "Environment :: Console",
     "Intended Audience :: Developers",
-    "Operating System :: OS Independent",
+    "Operating System :: MacOS :: MacOS X",
+    "Operating System :: Microsoft :: Windows",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Rust",
     "Programming Language :: Python",
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3.11",
@@ -81,7 +84,7 @@ unused-ignore-comment = "error"
 unused-type-ignore-comment = "error"
 
 [tool.maturin]
-manifest-path = "native/Cargo.toml"
+manifest-path = "crates/python/Cargo.toml"
 python-source = "src"
 module-name = "coloredstrings._native"
 locked = true

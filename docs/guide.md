@@ -1,6 +1,6 @@
 # Styling guide
 
-[Quick start](../README.md#quick-start) · [Migration](migration.md) · [Native builds](../native/README.md)
+[Quick start](../README.md#quick-start) · [Migration](migration.md) · [Native builds](../CONTRIBUTING.md#build-from-source)
 
 ## Foreground, background, and emphasis
 
@@ -68,7 +68,7 @@ print(diff.removed("- timeout = 3"))
 print(diff.added("+ timeout = 10"))
 ```
 
-Theme entries can be styles, color names, hex strings, or RGB tuples. `extend()` accepts a dictionary as well as keyword arguments. You can still write `diff.bold.added`, and `diff.color_mode(cs.ColorMode.NO_COLOR)` gives you a plain-text version of the whole theme.
+The `extensions` mapping is a read-only snapshot. Use `extend()` to create a new theme. Theme entries can be styles, color names, hex strings, or RGB tuples. `extend()` accepts a dictionary as well as keyword arguments. You can still write `diff.bold.added`, and `diff.color_mode(cs.ColorMode.NO_COLOR)` gives you a plain-text version of the whole theme.
 
 > **Note** Theme names matching built-in fields or methods (for example `red` or `rgb`) are inaccessible through attribute lookup. Do not mutate `extensions` or an `extensions=` dictionary after creating a builder. Derived styles may share it.
 
@@ -161,12 +161,12 @@ print(current_file("local.toml"))
 print(filename("overrides.toml"))
 ```
 
-The ANSI codes are assembled when you call the style. The builder opens the foreground, background, and attributes around your text, then closes them in reverse order. With nested colors, it restores the outer color after the inner one closes. Across a line break, it closes and reopens the style so a background stays with its line. [StyleBuilder](../src/coloredstrings/style_builder.py) · [ANSI rendering](../src/coloredstrings/stylize.py)
+The ANSI codes are assembled when you call the style. The builder opens the foreground, background, and attributes around your text, then closes them in reverse order. With nested colors, it restores the outer color after the inner one closes. Across a line break, it closes and reopens the style so a background stays with its line. [StyleBuilder](../src/coloredstrings/style_builder.py) · [ANSI compilation](../crates/core/src/ansi.rs) · [Native rendering](../crates/python/src/lib.rs)
 
 Working on a rendering bug? Include the smallest expression that shows it and the color mode you used. `repr(result)` makes a reset code much easier to spot in an issue. [Report an issue](https://github.com/samedit66/coloredstrings/issues)
 
 ### Local checks
 
-With uv, just, Node.js (for Pyright) and Rust with rustfmt and Clippy installed, run `just check`. Use `just test` for pytest alone, `just format` to refresh the type stubs and format Python and Rust, and `just hooks` to install optional prek hooks.
+With uv, just, Node.js (for Pyright) and Rust with rustfmt and Clippy installed, run `just check`. Use `just test` for Rust and Python tests, `just bench` for both benchmark suites, `just format` to refresh the type stubs and format Python and Rust, and `just hooks` to install optional prek hooks.
 
 Editors can suggest CSS colors on both `cs` and chained styles. Use `cs.rgb("ff8800")` for arbitrary hex values. Names added by `extend()` are resolved at runtime, so the checker cannot catch typos in custom theme keys.

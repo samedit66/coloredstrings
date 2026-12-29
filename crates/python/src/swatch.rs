@@ -85,17 +85,18 @@ impl<'py> Swatch<'py> {
                     name.to_str()
                         .ok()
                         .filter(|s| s.is_ascii())
-                        .and_then(crate::palette::parse)
+                        .and_then(coloredstrings_core::palette::parse)
                 } else {
                     None
                 };
                 let Some(channels) = parsed else {
                     // Preserve Python's Unicode case folding, custom str subclasses
                     // and the public error message for malformed colors.
-                    let rgb = py
-                        .import("coloredstrings.utils")?
-                        .call_method1("rgb_from_hex_or_named_color", (&name,))?;
-                    return StyleBase::_with_color(parent, rgb.unbind());
+                    let rgb = crate::color::rgb_from_hex_or_named_color(&name)?;
+                    return StyleBase::_with_color(
+                        parent,
+                        Bound::new(py, rgb)?.into_any().unbind(),
+                    );
                 };
                 let rgb = Bound::new(py, Rgb::from(channels))?.into_any();
                 (rgb, Some(name.into_any()))

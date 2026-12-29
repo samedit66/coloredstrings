@@ -53,8 +53,14 @@ def test_ansi_256_to_ansi_16() -> None:
     i = 0
     for expected_values in expected_values_groups:
         for expected_value in expected_values:
-            print(i, expected_value)
             assert ansi_256_to_ansi_16(i) == expected_value
             i += 1
 
     assert i == 256
+
+
+def test_native_conversions_clamp_arbitrary_integers() -> None:
+    from coloredstrings.ansi_conversions import rgb_to_ansi_16
+
+    assert rgb_to_ansi_256(r=10**100, g=-(10**100), b=0) == 196
+    assert rgb_to_ansi_16(256, -1, 0) == 91

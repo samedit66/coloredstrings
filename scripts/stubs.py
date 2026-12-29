@@ -1,15 +1,21 @@
 """Synchronize static completions with the runtime palette without importing it at startup."""
 
 import argparse
+import csv
 import subprocess
 from pathlib import Path
 from textwrap import indent
 
 import coloredstrings as cs
 from coloredstrings.types import Ansi16Color, Attribute
-from coloredstrings.utils import _NAMED_COLORS
 
-PACKAGE = Path(__file__).resolve().parents[1] / "src/coloredstrings"
+ROOT = Path(__file__).resolve().parents[1]
+PACKAGE = ROOT / "src/coloredstrings"
+with (ROOT / "crates/core/colors.csv").open(encoding="ascii") as palette:
+    _NAMED_COLORS: dict[str, tuple[int, int, int]] = {
+        row["name"]: (int(row["r"]), int(row["g"]), int(row["b"]))
+        for row in csv.DictReader(palette)
+    }
 
 
 def descriptions() -> dict[str, str]:

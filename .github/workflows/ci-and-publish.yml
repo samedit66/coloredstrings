@@ -31,12 +31,16 @@ jobs:
       - run: uv check --frozen
       - run: uv run --frozen python scripts/stubs.py --check
       - run: uv run --frozen pyright tests/typing/check_public_api.py
-      - run: cargo fmt --manifest-path native/Cargo.toml --check
-      - run: cargo clippy --manifest-path native/Cargo.toml --locked -- -D warnings
-      - run: cargo fmt --manifest-path native/core/Cargo.toml --check
-      - run: cargo clippy --manifest-path native/core/Cargo.toml --all-targets --locked -- -D warnings
-      - run: cargo test --manifest-path native/core/Cargo.toml --locked
+      - run: uv run --frozen python benchmarks/render.py --check
+      - run: cargo fmt --all --check
+      - run: cargo clippy --workspace --locked --all-targets -- -D warnings
+      - run: cargo test --workspace --locked
       - run: uv build --no-sources --sdist
+      - name: Rebuild and test the source archive
+        run: |
+          uv build --wheel --no-sources dist/*.tar.gz --out-dir target/rebuilt
+          uv pip install --reinstall --no-deps target/rebuilt/*.whl
+          uv run --no-sync python -m pytest -q
       - uses: actions/upload-artifact@v7.0.2
         with:
           name: portable
@@ -68,7 +72,7 @@ jobs:
           maturin-version: "1.17.3"
           manylinux: "2_28"
           command: build
-          args: --release --locked -i python${{ matrix.python }} -o dist
+          args: --manifest-path crates/python/Cargo.toml --release --locked -i python${{ matrix.python }} -o dist
       - name: Test installed native wheels
         shell: bash
         run: |

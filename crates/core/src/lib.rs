@@ -1,6 +1,10 @@
 //! Allocation-aware ANSI output for UTF-8 strings.
 pub mod ansi;
 pub mod color;
+pub mod nested;
+pub mod palette;
+pub mod strip;
+
 #[derive(Clone, Copy)]
 pub struct Style<'a> {
     prefix: &'a str,
@@ -46,7 +50,14 @@ impl<'a> Style<'a> {
                 body.add(text.len()),
                 self.suffix.len(),
             );
-            std::ptr::copy_nonoverlapping(text.as_ptr(), body, text.len());
+            // Overlapping endpoints cover the body without a variable-size memcpy.
+            let len = text.len();
+            if (16..=32).contains(&len) {
+                std::ptr::copy_nonoverlapping(text.as_ptr(), body, 16);
+                std::ptr::copy_nonoverlapping(text.as_ptr().add(len - 16), body.add(len - 16), 16);
+            } else {
+                std::ptr::copy_nonoverlapping(text.as_ptr(), body, len);
+            }
             buf.set_len(start + n);
         }
     }
@@ -54,22 +65,33 @@ impl<'a> Style<'a> {
     /// Close styles before LF or CRLF and reopen them on the next line.
     /// A leading reset belongs only on the first line.
     pub fn multiline(self, text: &str, reopen: &str) -> String {
-        let mut out = String::with_capacity(self.output_len(text));
-        out.push_str(self.prefix);
-        let mut rest = text;
-        while let Some((line, tail)) = rest.split_once('\n') {
-            let body = line.strip_suffix('\r').unwrap_or(line);
-            out.push_str(body);
-            out.push_str(self.suffix);
-            out.push_str(&line[body.len()..]);
-            out.push('\n');
-            out.push_str(reopen);
-            rest = tail;
-        }
-        out.push_str(rest);
-        out.push_str(self.suffix);
-        out
+        let out = multiline_bytes(
+            text.as_bytes(),
+            self.prefix.as_bytes(),
+            reopen.as_bytes(),
+            self.suffix.as_bytes(),
+        );
+        String::from_utf8(out).expect("line boundaries preserve UTF-8")
     }
+}
+
+/// Also accepts surrogate-preserving UTF-8 from Python. Only split on ASCII.
+pub fn multiline_bytes(text: &[u8], prefix: &[u8], reopen: &[u8], end: &[u8]) -> Vec<u8> {
+    let mut out = Vec::with_capacity(prefix.len() + text.len() + end.len() + text.len().min(4096));
+    out.extend_from_slice(prefix);
+    for line in text.split_inclusive(|&c| c == b'\n') {
+        if let Some(body) = line.strip_suffix(b"\n") {
+            let body = body.strip_suffix(b"\r").unwrap_or(body);
+            out.extend_from_slice(body);
+            out.extend_from_slice(end);
+            out.extend_from_slice(&line[body.len()..]);
+            out.extend_from_slice(reopen);
+        } else {
+            out.extend_from_slice(line);
+        }
+    }
+    out.extend_from_slice(end);
+    out
 }
 
 #[cfg(test)]
@@ -83,6 +105,20 @@ mod tests {
             Style::BOLD_RED.write_to(&mut out, s);
             assert_eq!(out, format!("log {expected}"));
             assert_eq!(Style::BOLD_RED.paint(s), expected);
+        }
+    }
+
+    #[test]
+    fn short_copies_preserve_utf8_and_existing_output() {
+        let style = Style::new("🌈", "é");
+        for len in 12..=36 {
+            // The 16-byte boundaries can fall inside a code point.
+            let text = format!("{}🙂é🙂", "x".repeat(len - 10));
+            let expected = format!("🌈{text}é");
+            assert_eq!(style.paint(&text), expected);
+            let mut out = String::from("log ");
+            style.write_to(&mut out, &text);
+            assert_eq!(out, format!("log {expected}"));
         }
     }
 

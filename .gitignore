@@ -14,6 +14,6 @@ wheels/
 /benchmark.csv
 
 /.venv-*/
-/candidates/
+target/
 /src/coloredstrings/_native*.so
 /src/coloredstrings/_native*.pyd

@@ -30,9 +30,7 @@ pub(super) unsafe extern "C" fn call(
                         }
                     }
                 }
-                if let Some(result) = StyleBase::render_one(&style, &text)? {
-                    return Ok(result.into_ptr());
-                }
+                return Ok(StyleBase::render_one(&style, &text)?.into_ptr());
             }
         }
         let fallback = style.getattr(pyo3::intern!(py, "_render_args"))?;

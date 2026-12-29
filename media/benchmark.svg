@@ -40,65 +40,65 @@
       <rect x="28" y="-25" width="1024" height="50" class="ink"/>
       <text x="41" y="8" class="paper">coloredstrings</text>
       <rect x="280" y="-7" width="263" height="14" class="paper" opacity=".19"/>
-      <rect x="280" y="-7" width="4.15" height="14" class="paper"/>
+      <rect x="280" y="-7" width="4.32" height="14" class="paper"/>
       <text x="638" y="8" class="time paper">18.1</text>
       <rect x="681" y="-7" width="263" height="14" class="paper" opacity=".19"/>
-      <rect x="681" y="-7" width="9.50" height="14" class="paper"/>
-      <text x="1039" y="8" class="time paper">41.5</text>
+      <rect x="681" y="-7" width="9.99" height="14" class="paper"/>
+      <text x="1039" y="8" class="time paper">41.8</text>
     </g>
     <g transform="translate(0 272)">
       <text x="41" y="8">Colorama</text>
       <rect x="280" y="-7" width="263" height="14" class="track"/>
-      <rect x="280" y="-7" width="5.99" height="14" class="bar"/>
+      <rect x="280" y="-7" width="6.27" height="14" class="bar"/>
       <text x="638" y="8" class="time">26.2</text>
       <rect x="681" y="-7" width="263" height="14" class="track"/>
-      <rect x="681" y="-7" width="19.38" height="14" class="bar"/>
-      <text x="1039" y="8" class="time">84.7</text>
+      <rect x="681" y="-7" width="16.55" height="14" class="bar"/>
+      <text x="1039" y="8" class="time">69.2</text>
     </g>
     <g transform="translate(0 323)">
       <text x="41" y="8">Rich</text>
       <rect x="280" y="-7" width="263" height="14" class="track"/>
-      <rect x="280" y="-7" width="18.11" height="14" class="bar"/>
-      <text x="638" y="8" class="time">79.2</text>
+      <rect x="280" y="-7" width="15.62" height="14" class="bar"/>
+      <text x="638" y="8" class="time">65.3</text>
       <rect x="681" y="-7" width="263" height="14" class="track"/>
-      <rect x="681" y="-7" width="22.05" height="14" class="bar"/>
-      <text x="1039" y="8" class="time">96.4</text>
+      <rect x="681" y="-7" width="20.96" height="14" class="bar"/>
+      <text x="1039" y="8" class="time">87.7</text>
     </g>
     <g transform="translate(0 374)">
       <text x="41" y="8">Click</text>
       <rect x="280" y="-7" width="263" height="14" class="track"/>
-      <rect x="280" y="-7" width="54.87" height="14" class="bar"/>
-      <text x="638" y="8" class="time">239.9</text>
+      <rect x="280" y="-7" width="55.90" height="14" class="bar"/>
+      <text x="638" y="8" class="time">233.8</text>
       <rect x="681" y="-7" width="263" height="14" class="track"/>
-      <rect x="681" y="-7" width="63.29" height="14" class="bar"/>
-      <text x="1039" y="8" class="time">276.7</text>
+      <rect x="681" y="-7" width="63.66" height="14" class="bar"/>
+      <text x="1039" y="8" class="time">266.2</text>
     </g>
     <g transform="translate(0 425)">
       <text x="41" y="8">termcolor</text>
       <rect x="280" y="-7" width="263" height="14" class="track"/>
-      <rect x="280" y="-7" width="58.19" height="14" class="bar"/>
-      <text x="638" y="8" class="time">254.4</text>
+      <rect x="280" y="-7" width="60.66" height="14" class="bar"/>
+      <text x="638" y="8" class="time">253.7</text>
       <rect x="681" y="-7" width="263" height="14" class="track"/>
-      <rect x="681" y="-7" width="69.12" height="14" class="bar"/>
-      <text x="1039" y="8" class="time">302.2</text>
+      <rect x="681" y="-7" width="71.15" height="14" class="bar"/>
+      <text x="1039" y="8" class="time">297.6</text>
     </g>
     <g transform="translate(0 476)">
       <text x="41" y="8">Blessed</text>
       <rect x="280" y="-7" width="263" height="14" class="track"/>
-      <rect x="280" y="-7" width="87.80" height="14" class="bar"/>
-      <text x="638" y="8" class="time">383.9</text>
+      <rect x="280" y="-7" width="91.14" height="14" class="bar"/>
+      <text x="638" y="8" class="time">381.2</text>
       <rect x="681" y="-7" width="263" height="14" class="track"/>
-      <rect x="681" y="-7" width="203.36" height="14" class="bar"/>
-      <text x="1039" y="8" class="time">889.2</text>
+      <rect x="681" y="-7" width="174.69" height="14" class="bar"/>
+      <text x="1039" y="8" class="time">730.6</text>
     </g>
     <g transform="translate(0 527)">
       <text x="41" y="8">colored</text>
       <rect x="280" y="-7" width="263" height="14" class="track"/>
-      <rect x="280" y="-7" width="247.90" height="14" class="bar"/>
-      <text x="638" y="8" class="time">1,084.0</text>
+      <rect x="280" y="-7" width="252.50" height="14" class="bar"/>
+      <text x="638" y="8" class="time">1,056.1</text>
       <rect x="681" y="-7" width="263" height="14" class="track"/>
-      <rect x="681" y="-7" width="253.35" height="14" class="bar"/>
-      <text x="1039" y="8" class="time">1,107.8</text>
+      <rect x="681" y="-7" width="258.83" height="14" class="bar"/>
+      <text x="1039" y="8" class="time">1,082.6</text>
     </g>
   </g>
 </svg>

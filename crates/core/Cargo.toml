@@ -2,6 +2,7 @@
 name = "coloredstrings-core"
 version = "0.1.0"
 description = "ANSI color conversions and UTF-8 string rendering for coloredstrings"
+repository = "https://github.com/samedit66/coloredstrings"
 edition = "2021"
 license = "Apache-2.0"
 publish = false
@@ -15,7 +16,3 @@ owo-colors = "=4.4.2"
 [[bench]]
 name = "compare"
 harness = false
-
-[profile.bench]
-lto = true
-codegen-units = 1

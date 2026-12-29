@@ -10,12 +10,22 @@ Report vulnerabilities [privately](SECURITY.md).
 
 ## Make a change
 
-Fork the repository and create a branch from `main`. Use Python 3.11 or newer and uv. From the repository root, run
+Fork the repository and create a branch from `main`. Use CPython 3.11–3.15, uv, just, Node.js for Pyright and stable Rust with rustfmt and Clippy.
+
+## Build from source
+
+Run these commands from the repository root. Reinstall after editing Rust code to refresh the extension in your development environment.
 
 ```sh
-uv sync --frozen
-uv run --frozen pytest -q
+uv sync --frozen --reinstall-package coloredstrings
+just test
 ```
+
+The [Rust core](crates/core/src) handles ANSI sequences, colors and UTF-8 rendering. The [CPython bindings](crates/python/src) handle vectorcall, Unicode storage and style state. The [Python package](src/coloredstrings) exposes the public API, terminal detection and logging. The independent Python renderer in `tests/reference.py` is only used for tests.
+
+Edit `crates/core/colors.csv` to change the CSS palette. Cargo builds the lookup table from that file. Run `just format` to regenerate the type hints. The CSV is only needed at build time.
+
+To check the installable source archive, run `uv build --no-sources`. This builds the wheel from the sdist. Use `bash scripts/test-wheels.sh --prebuilt` in a fresh environment to test the installed wheel.
 
 Add a regression test for bug fixes. You can force a color mode in a test so it works without a terminal.
 
@@ -27,13 +37,6 @@ assert cs.red("error", mode=cs.ColorMode.ANSI_16) == "\x1b[31merror\x1b[39m"
 
 ## Open a pull request
 
-Run `make check` or use the individual commands below.
-
-```sh
-uv run --frozen ruff check .
-uv run --frozen ruff format --check .
-uv check --frozen
-uv run --frozen pytest -q
-```
+Run `just format` and `just check`. The latter checks formatting, types, generated files and both test suites. Use [just bench](benchmarks/README.md) for performance changes.
 
 Describe the user-visible change and how you tested it. For speed improvements, include the command, Python version, platform and before-and-after measurements for the same workload.

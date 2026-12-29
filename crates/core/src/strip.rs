@@ -1,6 +1,5 @@
 //! Recognize only complete CSI, OSC and short ESC sequences.
 //! Keep incomplete sequences intact, including arbitrary Unicode around them.
-use pyo3::{prelude::*, types::PyString};
 
 fn escape_len(bytes: &[u8]) -> Option<usize> {
     let (kind, rest) = match bytes {
@@ -34,17 +33,7 @@ fn escape_len(bytes: &[u8]) -> Option<usize> {
     (first..=0x7e).contains(rest.get(i)?).then_some(i + 3)
 }
 
-#[pyfunction]
-pub fn strip_ansi<'py>(text: &Bound<'py, PyString>) -> PyResult<Bound<'py, PyString>> {
-    let py = text.py();
-    let encoded;
-    let bytes = match text.to_str() {
-        Ok(s) => s.as_bytes(),
-        Err(_) => {
-            encoded = text.call_method1("encode", ("utf-8", "surrogatepass"))?;
-            encoded.cast::<pyo3::types::PyBytes>()?.as_bytes()
-        }
-    };
+pub fn strip(bytes: &[u8]) -> Option<Vec<u8>> {
     let mut out = Vec::new();
     let mut start = 0;
     let mut i = 0;
@@ -60,10 +49,8 @@ pub fn strip_ansi<'py>(text: &Bound<'py, PyString>) -> PyResult<Bound<'py, PyStr
         i += 1;
     }
     if start == 0 {
-        return Ok(text.clone());
+        return None;
     }
     out.extend_from_slice(&bytes[start..]);
-    Ok(pyo3::types::PyBytes::new(py, &out)
-        .call_method1("decode", ("utf-8", "surrogatepass"))?
-        .cast_into()?)
+    Some(out)
 }

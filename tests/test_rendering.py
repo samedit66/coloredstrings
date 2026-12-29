@@ -1,4 +1,5 @@
 import pytest
+from reference import render
 
 from coloredstrings import ColorMode, StyleBuilder
 
@@ -28,10 +29,10 @@ def test_rendering_matches_python(mode: ColorMode) -> None:
             "\udfff\n",
             "a\x1b[39mb\n\x1b[0mc",
         ):
-            assert style(text) == style._call_python(text)
-        assert style(0, False, sep=":") == style._call_python(0, False, sep=":")
-        assert style("x", mode=ColorMode.TRUE_COLOR) == style._call_python(
-            "x", mode=ColorMode.TRUE_COLOR
+            assert style(text) == render(style, text)
+        assert style(0, False, sep=":") == render(style, 0, False, sep=":")
+        assert style("x", mode=ColorMode.TRUE_COLOR) == render(
+            style, "x", mode=ColorMode.TRUE_COLOR
         )
 
 
@@ -57,13 +58,12 @@ def test_nested_reopens_in_order_without_python_rendering(
         "malformed\x1b[\x1b[1;0m\x1b[31m",
         "\udfff\x1b[0m\x00",
     ]
-    expected = [style._call_python(text) for text in inputs]
-    if StyleBuilder.__base__ is not object:
+    expected = [render(style, text) for text in inputs]
 
-        def fail(*args: object, **kwargs: object) -> str:
-            raise AssertionError("nested ANSI rendering fell back to Python")
+    def fail(*args: object, **kwargs: object) -> str:
+        raise AssertionError("nested ANSI rendering fell back to Python")
 
-        monkeypatch.setattr(StyleBuilder, "_call_python", fail)
+    monkeypatch.setattr(StyleBuilder, "_render_args", fail)
     for _ in range(2):
         assert [style(text) for text in inputs] == expected
 
@@ -88,7 +88,7 @@ def test_unicode_storage_boundaries(unit: str, length: int) -> None:
     text = unit * length
     for style in (base, base.red, base.link("https://example.org/📚")):
         result = style(text)
-        expected = style._call_python(text)
+        expected = render(style, text)
         assert result == expected
         assert result.isascii() == expected.isascii()
         assert hash(result) == hash(expected)
@@ -141,7 +141,7 @@ def test_control_bytes_at_block_boundaries(length: int) -> None:
     for marker in ("\x1b[0m", "\n", "\r\n", "\0", "é"):
         for offset in range(length - len(marker) + 1):
             value = "a" * offset + marker + "b" * (length - offset - len(marker))
-            assert style(value) == style._call_python(value)
+            assert style(value) == render(style, value)
 
 
 def test_transition_cache_tracks_parent() -> None:
@@ -151,7 +151,7 @@ def test_transition_cache_tracks_parent() -> None:
         child = parent.red
         assert parent.red is child
         assert child.mode == parent.mode
-        assert child("x") == child._call_python("x")
+        assert child("x") == render(child, "x")
     assert enabled.red.link("https://example.com").bold.url == "https://example.com"
 
 
@@ -160,7 +160,7 @@ def test_long_and_non_ascii_codes_fall_back_after_warmup() -> None:
     for url in ("x" * 100, "é", "🔥"):
         style = base.link(url)
         for value in ("warm", "text", "é" * 64, "a\x1b[0mb"):
-            assert style(value) == style._call_python(value)
+            assert style(value) == render(style, value)
 
 
 @pytest.mark.parametrize("unit", ["x", "é", "я", "🙂", "\udfff"])
@@ -171,7 +171,7 @@ def test_wide_copy_tails_and_embedded_controls(unit: str) -> None:
         for size in range(1, 131):
             body = unit * size
             for text in (body, body + "\x1b[0m", body + "\r\n" + unit, "\0" + body):
-                expected = style._call_python(text)
+                expected = render(style, text)
                 actual = style(text)
                 assert actual == expected
                 assert hash(actual) == hash(expected)
@@ -186,7 +186,7 @@ def test_combined_reset_and_shared_closing_codes() -> None:
         "é\x1b[\x1b[22m\x1b[1;0m\r\x1b[24m",
         "\udfff\x1b[0m",
     ):
-        assert style(text) == style._call_python(text)
+        assert style(text) == render(style, text)
 
 
 def test_lazy_exports_keep_import_time_choices() -> None:
@@ -233,11 +233,11 @@ def test_long_copy_alignment_and_control_detection(unit: str) -> None:
         style("warm")
         for size in (1023, 1024, 1025, 1055, 1087, 4096, 4127):
             text = unit * size
-            assert style(text) == style._call_python(text)
+            assert style(text) == render(style, text)
             for offset in (0, 7, 16, 63, 512, size - 6, size - 1):
                 for code in ("\n", "\x1b[0m"):
                     value = text[:offset] + code + text[offset:]
-                    assert style(value) == style._call_python(value)
+                    assert style(value) == render(style, value)
 
 
 @pytest.mark.parametrize("padding", range(8))
@@ -249,10 +249,9 @@ def test_single_style_restore_word_boundaries(padding: int) -> None:
             for code in ("\x1b[0m", "\x1b[22m", "\x1b[39m", "\x1b[49m"):
                 for tail in ("\0\x1c", "\x1b[0", "after\r\n"):
                     text = "a" * padding + code * count + tail
-                    assert style(text) == style._call_python(text)
+                    assert style(text) == render(style, text)
 
 
-@pytest.mark.skipif(StyleBuilder.__base__ is object, reason="native extension required")
 def test_no_typing_or_dataclasses_on_render_path() -> None:
     import subprocess
     import sys
@@ -272,7 +271,7 @@ assert style.extend(warn=style.red).warn("x") == style.red("x")
 assert cs.rgb is cs.rgb
 assert style.rgb(1, 2, 3).underline("x")
 assert style.coral("x") == style.rgb("#ff7f50")("x")
-assert not (set(sys.modules) - before) & {"dataclasses", "typing"}
+assert not (set(sys.modules) - before) & {"dataclasses", "typing", "coloredstrings.stylize"}
 """,
         ],
         check=True,
@@ -304,7 +303,7 @@ def test_disabled_native_fast_path(monkeypatch: pytest.MonkeyPatch) -> None:
         raise AssertionError("disabled style invoked the Python renderer")
 
     base = StyleBuilder(mode=ColorMode.NO_COLOR)
-    monkeypatch.setattr(StyleBuilder, "_call_python", fail)
+    monkeypatch.setattr(StyleBuilder, "_render_args", fail)
     for style in (base.red.bold, base.link("url")):
         for text in ("", "x", "🌈\r\n\x1b[0m", "\udfff"):
             assert style(text) == text
@@ -323,7 +322,7 @@ def test_all_two_digit_closures_and_partial_escapes() -> None:
     for i in range(100):
         for suffix in ("m", "", "\r\n", ";0m", "m\x1b[0m"):
             text = f"🌈\x1b[{i:02}{suffix}Привет\r\n"
-            assert style(text) == style._call_python(text)
+            assert style(text) == render(style, text)
 
 
 def test_native_compilation_including_overrides(
@@ -339,7 +338,7 @@ def test_native_compilation_including_overrides(
     )
     values = ("a", "🌈\r\n\x1b[0m\x1b[22mb", "a\x1b[39mb")
     expected = {
-        (mode, text): style._call_python(text, mode=mode)
+        (mode, text): render(style, text, mode=mode)
         for mode in ColorMode
         for text in values
     }
@@ -347,8 +346,7 @@ def test_native_compilation_including_overrides(
     def fail(*args: object, **kwargs: object) -> str:
         raise AssertionError("style used Python ANSI compilation")
 
-    monkeypatch.setattr(stylize, "_compile", fail)
-    monkeypatch.setattr(StyleBuilder, "_call_python", fail)
+    monkeypatch.setattr(stylize, "stylize", fail)
     for mode in [*ColorMode, *reversed(list(ColorMode))]:
         for text in values:
             assert style(text, mode=mode) == expected[mode, text]
@@ -369,11 +367,11 @@ def test_short_blocks_preserve_controls_and_unicode() -> None:
         for length in range(1, 67):
             for unit in ("x", "é", "я", "🌈"):
                 text = unit * length
-                assert style(text) == style._call_python(text)
+                assert style(text) == render(style, text)
             for pos in range(length):
                 for marker in ("\n", "\x1b", "\x00"):
                     text = "x" * pos + marker + "x" * (length - pos - 1)
-                    assert style(text) == style._call_python(text)
+                    assert style(text) == render(style, text)
 
 
 def test_native_rgb_keys_and_cache_lifetime() -> None:
@@ -398,7 +396,7 @@ def test_repeated_attribute_union_preserves_order() -> None:
         style = getattr(style, attr.name.lower())
         attrs = attrs.union((attr,))
         assert tuple(style.attrs) == tuple(attrs)
-        assert style("before\x1b[22mafter") == style._call_python("before\x1b[22mafter")
+        assert style("before\x1b[22mafter") == render(style, "before\x1b[22mafter")
 
 
 def test_long_blocks_and_nested_line_boundaries() -> None:
@@ -412,11 +410,11 @@ def test_long_blocks_and_nested_line_boundaries() -> None:
         for length in (65, 255, 256, 257, 1023, 1024, 1025, 4095, 4096, 4097):
             for unit in ("x", "é", "я", "🌈"):
                 text = unit * length
-                assert style(text) == style._call_python(text)
+                assert style(text) == render(style, text)
             for pos in (0, 15, 16, 63, 64, length // 2, length - 1):
                 for marker in ("\n", "\r\n", "\x1b[0m", "\x1b[39m", "\x1b[22m"):
                     text = "a" * pos + marker + "b" * (length - pos - 1)
-                    assert style(text) == style._call_python(text)
+                    assert style(text) == render(style, text)
 
 
 def test_nested_scan_handles_every_byte_alignment() -> None:
@@ -425,4 +423,62 @@ def test_nested_scan_handles_every_byte_alignment() -> None:
         for tail in ("\x1b", "\x1b[", "\x1b[0", "\x1b[22", "\r", "\n"):
             line = "x" * offset + "\x1b[34méя🌈\x1b[39m\r\n\x00\x1c\x1b[0m\n"
             text = line * 24 + tail
-            assert style(text) == style._call_python(text)
+            assert style(text) == render(style, text)
+
+
+def test_extension_snapshots_are_read_only() -> None:
+    import operator
+
+    from coloredstrings.style_builder import StyleExtension
+
+    source: dict[str, StyleExtension] = {"ok": "green"}
+    parent = StyleBuilder(mode=ColorMode.TRUE_COLOR, extensions=source)
+    child = parent.bold
+    source["ok"] = "red"
+    assert parent.extensions["ok"] == child.extensions["ok"] == "green"
+    assert StyleBuilder(extensions=child.extensions).extensions == parent.extensions
+    with pytest.raises(TypeError):
+        operator.setitem(getattr(child, "extensions"), "ok", "red")
+    assert parent.extend(ok="red").ok("x") == parent.rgb("red")("x")
+    assert parent.extensions["ok"] == "green"
+    assert StyleBuilder(mode=None, extensions=None).extensions == {}
+
+
+def test_ordered_stylize_and_surrogate_links() -> None:
+    from coloredstrings.stylize import code_pair, stylize
+    from coloredstrings.types import Ansi16Color, Attribute
+
+    attrs = [Attribute.DIM, Attribute.BOLD, Attribute.DIM]
+    assert stylize("x", attrs=iter(attrs)) == "\x1b[2m\x1b[1m\x1b[2mx" + "\x1b[22m" * 3
+    assert code_pair(Ansi16Color.GREEN, True).start == "\x1b[42m"
+    base = StyleBuilder(mode=ColorMode.TRUE_COLOR)
+    for url in ("url", "x\udfff"):
+        style = base.red.bold.link(url)
+        for text in ("\ud800\r\n\x1b[0m🌈\n", "\x1b]8;;\x1b\\\n", "\n\r\n"):
+            assert style(text) == render(style, text)
+
+
+@pytest.mark.parametrize("unit", ["x", "é"])
+def test_long_lines_detect_controls_across_blocks(unit: str) -> None:
+    base = StyleBuilder(mode=ColorMode.TRUE_COLOR)
+    for style in (base.red, base.red.bold, base.rgb(123, 45, 67)):
+        for length in (
+            1023,
+            1024,
+            1025,
+            1087,
+            1152,
+            1279,
+            1280,
+            8192,
+            16385,
+            65535,
+            65536,
+            65537,
+        ):
+            line = unit * length
+            assert style(line) == render(style, line)
+            for offset in (1, 63, 64, 127, 255, 256, 511, length - 65, length - 1):
+                for marker in ("\n", "\x1b[39m"):
+                    text = line[:offset] + marker + line[offset + len(marker) :]
+                    assert style(text) == render(style, text)

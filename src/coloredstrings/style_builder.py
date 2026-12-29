@@ -1,10 +1,8 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from functools import cached_property
-from io import TextIOBase
 
-from . import color_support, stylize, types
+from . import color_support, types
 from ._native import StyleBase, Transition, builder_type
 
 RgbTuple = tuple[int, int, int]
@@ -22,7 +20,7 @@ class StyleBuilder(StyleBase):
         next_color_for_bg: bool = False,
         mode: types.ColorMode | None = None,
         only_visible_if_colors_enabled: bool = False,
-        extensions: dict[str, StyleExtension] | None = None,
+        extensions: Mapping[str, StyleExtension] | None = None,
         url: str | None = None,
     ) -> None:
         self._initialize(
@@ -32,12 +30,14 @@ class StyleBuilder(StyleBase):
             next_color_for_bg,
             color_support.detect_color_support() if mode is None else mode,
             only_visible_if_colors_enabled,
-            {} if extensions is None else extensions,
+            extensions
+            if extensions is None or isinstance(extensions, dict)
+            else dict(extensions),
             url,
         )
 
     @classmethod
-    def for_stream(cls, stream: TextIOBase) -> StyleBuilder:
+    def for_stream(cls, stream: object) -> StyleBuilder:
         """Create styles using the color mode detected for this output stream."""
         return cls(mode=color_support.detect_color_support(stream))
 
@@ -49,37 +49,7 @@ class StyleBuilder(StyleBase):
     ) -> str:
         """Normalize variadic calls and mode overrides before native rendering."""
         text = str(args[0]) if len(args) == 1 else sep.join(map(str, args))
-        result = self._render_text(text, mode)
-        if result is None:
-            # Python handles multiline strings with isolated surrogates.
-            return self._call_python(text, mode=mode)
-        return result
-
-    def _call_python(
-        self,
-        *args: object,
-        sep: str = " ",
-        mode: types.ColorMode | None = None,
-    ) -> str:
-        text = str(args[0]) if len(args) == 1 else sep.join(map(str, args))
-        if mode is None or mode == self.mode:
-            codes = self._codes
-        elif mode == types.ColorMode.NO_COLOR:
-            codes = None
-        else:
-            codes = stylize._compile(mode, self.fg, self.bg, self.attrs, self.url)
-
-        if codes is None:
-            return "" if self.only_visible_if_colors_enabled else text
-        if text and "\x1b" not in text and "\n" not in text:
-            return f"{codes.prefix}{text}{codes.end}"
-        return codes.render(text, self.only_visible_if_colors_enabled)
-
-    @cached_property
-    def _codes(self) -> stylize._StyleCodes | None:
-        if self.mode == types.ColorMode.NO_COLOR:
-            return None
-        return stylize._compile(self.mode, self.fg, self.bg, self.attrs, self.url)
+        return self._render_text(text, mode)
 
     def color_mode(self, mode: types.ColorMode) -> StyleBuilder:
         return self._replace(mode=mode)
@@ -114,10 +84,7 @@ class StyleBuilder(StyleBase):
 
     def __getattr__(self, color: str) -> StyleBuilder:
         """Resolve a theme extension or a named color in the current chain."""
-        extensions: dict[str, StyleExtension] = object.__getattribute__(
-            self, "extensions"
-        )
-        extension = extensions.get(color)
+        extension = self.extensions.get(color)
         if isinstance(extension, StyleBuilder):
             return self._with_extension(extension)
         if isinstance(extension, (str, tuple)):

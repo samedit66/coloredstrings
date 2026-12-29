@@ -32,12 +32,9 @@ print(cs.dim(f"  expected {cs.yellow('port')} in server.toml"))
 
 ![Terminal showing a green PASS, a white FAIL on red and a yellow port inside a dim message](media/preview.gif)
 
-## Why coloredstrings?
+**Write a style once. Call it like a function.** Every call returns a Python `str`, ready for an f-string, a log line or your next CLI.
 
-- **Chain styles.** Pick a color, add a background with `.on`, then make it bold.
-- **Nest freely.** The outer style picks up where the inner one ends.
-- **Keep your logs clean.** Get ANSI colors in the terminal and plain text in redirected output.
-- **Install once.** Prebuilt wheels include the Rust core. No runtime packages required.
+Nest colors and the outer style picks up where the inner one ends. Pipe the output to a file and colors switch off automatically.
 
 ## Quick start
 
@@ -45,62 +42,63 @@ print(cs.dim(f"  expected {cs.yellow('port')} in server.toml"))
 pip install coloredstrings
 ```
 
-Using uv? Run `uv add coloredstrings`. Try `python -m coloredstrings` to see your terminal’s palette.
+Want the Rust build benchmarked below? It’s still on this branch. [Build it from source ↗](CONTRIBUTING.md#build-from-source)
 
 ```python
 import coloredstrings as cs
 
-success = cs.green.bold
-warning = cs.yellow
-error = cs.red.bold
+added = cs.green.bold
+removed = cs.red.bold
 
-print(success("Build complete"))
-print(warning("Low disk space"))
-print(error("Connection failed"))
+print(f"{added('+42')} {removed('-7')}  src/main.py")
 ```
 
 ## Benchmarks
 
-🔥 **18 ns per call in Python.** Save `error = cs.red.bold` once and call `error(text)`. On 32 ASCII characters, coloredstrings was the fastest of seven libraries we tested.
+<!-- benchmarks -->
+🔥 **18 ns to turn 32 characters bold red.** With `error = cs.red.bold` saved, Python took **41.8 ns** for 1,024 ASCII characters.
 
-![Python benchmark for bold red text. A saved style takes 18.1 ns for 32 characters and 41.5 ns for 1,024.](media/benchmark.svg)
+![Bold red text in Python. A saved style takes 18.1 ns for 32 characters and 41.8 ns for 1,024.](media/benchmark.svg)
 
 <details>
 <summary>Python timings</summary>
 
 | Library | 32 characters | 1,024 characters |
 | --- | ---: | ---: |
-| **coloredstrings** | **18.1 ns** | **41.5 ns** |
-| Colorama | 26.2 ns | 84.7 ns |
-| Rich | 79.2 ns | 96.4 ns |
-| Click | 239.9 ns | 276.7 ns |
-| termcolor | 254.4 ns | 302.2 ns |
-| Blessed | 383.9 ns | 889.2 ns |
-| colored | 1,084.0 ns | 1,107.8 ns |
+| **coloredstrings** | **18.1 ns** | **41.8 ns** |
+| Colorama | 26.2 ns | 69.2 ns |
+| Rich | 65.3 ns | 87.7 ns |
+| Click | 233.8 ns | 266.2 ns |
+| termcolor | 253.7 ns | 297.6 ns |
+| Blessed | 381.2 ns | 730.6 ns |
+| colored | 1,056.1 ns | 1,082.6 ns |
 
 </details>
 
-**Inside the Rust core**, styling 32 bytes of red text took **19.71 ns** with a new `String` and **2.74 ns** with a reusable buffer.
+**Rust hits 2.04 ns** with a reusable buffer. Returning a fresh `String` took **17.79 ns** for the same 32 bytes in red.
 
-![Rust benchmark for red text. The next fastest approach, cached anstyle, takes 23.29 ns with a new String and 6.43 ns with a reused buffer.](media/benchmark-rust.svg)
+![Rust benchmark for red text. New String in 17.79 ns, reused buffer in 2.04 ns.](media/benchmark-rust.svg)
 
 <details>
 <summary>Rust timings</summary>
 
 | Crate | New String | Reused buffer |
 | --- | ---: | ---: |
-| **coloredstrings** | **19.71 ns** | **2.74 ns** |
-| anstyle (cached) | 23.29 ns | 6.43 ns |
-| owo-colors | 79.67 ns | 15.47 ns |
-| nu-ansi-term | 98.10 ns | 23.83 ns |
-| anstyle | 101.08 ns | 21.51 ns |
-| colored | 203.50 ns | 117.32 ns |
+| **coloredstrings** | **17.79 ns** | **2.04 ns** |
+| anstyle (cached) | 23.74 ns | 6.39 ns |
+| owo-colors | 79.34 ns | 9.93 ns |
+| nu-ansi-term | 99.04 ns | 26.02 ns |
+| anstyle | 101.94 ns | 21.27 ns |
+| colored | 207.66 ns | 117.88 ns |
 
 </details>
+<!-- /benchmarks -->
 
 Apple M4 · Release builds · Median time per call · No terminal I/O · [Run both benchmarks ↗](benchmarks/README.md)
 
 ## Colors
+
+Run `python -m coloredstrings` to preview your terminal’s palette.
 
 ```python
 cs.red("Terminal red")
@@ -121,7 +119,7 @@ cs.red.bold.underline("All three at once")
 cs.white.on.blue.bold(" Selected ")
 ```
 
-### Nesting that just works
+### Back to blue
 
 ```python
 print(cs.blue(f"Hello {cs.red.bold('world')} and back to blue!"))
@@ -142,6 +140,6 @@ print(theme.error(" Failed "))
 
 ## Powered by Rust
 
-This experimental branch requires the Rust extension. The wheel matrix targets CPython 3.11–3.15 on Linux x86-64 and ARM64 (glibc 2.28+), macOS Apple silicon and Windows x86-64. Source installs require a Rust toolchain.
+The wheels bundle the Rust core. Zero runtime dependencies. The wheel matrix targets CPython 3.11–3.15 on Linux x86-64 and ARM64 (glibc 2.28+), macOS Apple silicon and Windows x86-64. Source installs require a Rust toolchain.
 
-[Build from source](native/README.md) · [Changelog](CHANGELOG.md) · [Apache 2.0 license](LICENSE)
+[Build from source](CONTRIBUTING.md#build-from-source) · [Changelog](CHANGELOG.md) · [Apache 2.0 license](LICENSE)

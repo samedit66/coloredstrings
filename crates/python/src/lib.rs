@@ -1,14 +1,13 @@
 mod attributes;
 mod color;
 mod join;
-mod nested;
-mod palette;
 mod plain;
-mod strip;
 mod style;
 mod swatch;
 mod transition;
+mod unicode;
 mod vector;
+use coloredstrings_core::{ansi::Frame, nested};
 use pyo3::ffi;
 use pyo3::prelude::*;
 use pyo3::types::{PyString, PyTuple};
@@ -57,13 +56,14 @@ struct Codes {
 }
 
 impl Codes {
-    fn load(style: &Bound<'_, StyleBase>, depth: u8) -> PyResult<Option<Self>> {
+    fn load(style: &Bound<'_, StyleBase>, depth: u8) -> PyResult<Self> {
         let py = style.py();
         let state = style.get().state()?;
-        let Some(mut frame) = state.compile(py, depth)? else {
-            return Ok(None);
-        };
-        let url = style.get().url()?.bind(py);
+        let frame = state.compile(py, depth)?;
+        Self::from_frame(py, frame, style.get().url()?.bind(py))
+    }
+
+    fn from_frame(py: Python<'_>, mut frame: Frame, url: &Bound<'_, PyAny>) -> PyResult<Self> {
         let mut start = PyString::new(py, &frame.start);
         let mut link_offset = None;
         if !url.is_none() {
@@ -82,7 +82,7 @@ impl Codes {
             start.clone()
         };
         let end = PyString::new(py, &frame.end);
-        Ok(Some(Self {
+        Ok(Self {
             plain: plain::Plain::new(&prefix, &end),
             prefix: prefix.unbind(),
             start: start.unbind(),
@@ -91,7 +91,7 @@ impl Codes {
             link_offset,
             nested: OnceLock::new(),
             restores: OnceLock::new(),
-        }))
+        })
     }
 
     // A link may contain arbitrary text or lone surrogates. Only decode the SGR part.
@@ -160,27 +160,38 @@ impl Codes {
 
     fn render<'py>(
         &self,
-        style: &Bound<'py, StyleBase>,
+        visible: bool,
         text: &Bound<'py, PyString>,
-    ) -> PyResult<Option<Bound<'py, PyAny>>> {
+    ) -> PyResult<Bound<'py, PyAny>> {
         let py = text.py();
         if text.code_point_len()? == 0 {
-            if !self.reset || style.get().state()?.visible_only() {
-                return Ok(Some(text.clone().into_any()));
+            if !self.reset || visible {
+                return Ok(text.clone().into_any());
             }
-            return join::join([self.prefix.bind(py), text, self.end.bind(py)]).map(Some);
+            return join::join([self.prefix.bind(py), text, self.end.bind(py)]);
         }
         let restored;
         let text = if contains(text, 27)? {
             let rules = match self.nested.get() {
                 Some(rules) => rules,
                 None => {
-                    let loaded = nested::Rules::compile(self, py)?.map(Box::new);
+                    let loaded = if self.link_offset.is_some() {
+                        None
+                    } else {
+                        nested::Rules::compile(self.pairs(py, self.start.bind(py).to_str()?)?)
+                            .map(Box::new)
+                    };
                     self.nested.get_or_init(|| loaded)
                 }
             };
-            if let Some(result) = rules.as_ref().and_then(|r| r.render(self, text)) {
-                return Ok(Some(result.into_any()));
+            if let (Some(rules), Ok(s)) = (rules.as_ref(), text.to_str()) {
+                let out = rules.render(
+                    s,
+                    self.prefix.bind(py).to_str()?,
+                    self.start.bind(py).to_str()?,
+                    self.end.bind(py).to_str()?,
+                );
+                return Ok(PyString::new(py, &out).into_any());
             }
             restored = self.restore(text)?;
             &restored
@@ -190,20 +201,26 @@ impl Codes {
         let prefix = self.prefix.bind(py);
         let end = self.end.bind(py);
         if !contains(text, b'\n')? {
-            return join::join([prefix, text, end]).map(Some);
+            return join::join([prefix, text, end]);
         }
 
-        // Python strings can contain unpaired surrogates. Delegate those to Python.
-        let (Ok(text), Ok(prefix), Ok(start), Ok(end)) = (
-            text.to_str(),
-            prefix.to_str(),
-            self.start.bind(py).to_str(),
-            end.to_str(),
-        ) else {
-            return Ok(None);
+        let start = self.start.bind(py);
+        // Keep lone surrogates intact, including those in an OSC link.
+        let out = match (text.to_str(), prefix.to_str(), start.to_str(), end.to_str()) {
+            (Ok(s), Ok(open), Ok(reopen), Ok(close)) => coloredstrings_core::multiline_bytes(
+                s.as_bytes(),
+                open.as_bytes(),
+                reopen.as_bytes(),
+                close.as_bytes(),
+            ),
+            _ => coloredstrings_core::multiline_bytes(
+                unicode::encode(text)?.as_bytes(),
+                unicode::encode(prefix)?.as_bytes(),
+                unicode::encode(start)?.as_bytes(),
+                unicode::encode(end)?.as_bytes(),
+            ),
         };
-        let out = coloredstrings_core::Style::new(prefix, end).multiline(text, start);
-        Ok(Some(PyString::new(py, &out).into_any()))
+        Ok(unicode::decode(py, &out)?.into_any())
     }
 }
 
@@ -241,22 +258,27 @@ impl StyleBase {
     fn render_one<'py>(
         slf: &Bound<'py, Self>,
         value: &Bound<'py, PyString>,
-    ) -> PyResult<Option<Bound<'py, PyAny>>> {
+    ) -> PyResult<Bound<'py, PyAny>> {
         let cache = &slf.get().codes;
         // Load outside the lock because attribute access can run Python.
         let codes = match cache.get() {
             Some(codes) => codes,
             None => {
-                let loaded = Codes::load(slf, slf.get().mode()?.extract(slf.py())?)?;
+                let depth = slf.get().mode()?.extract(slf.py())?;
+                let loaded = if depth == 0 {
+                    None
+                } else {
+                    Some(Codes::load(slf, depth)?)
+                };
                 cache.get_or_init(|| loaded)
             }
         };
         match codes {
-            Some(codes) => codes.render(slf, value),
+            Some(codes) => codes.render(slf.get().state()?.visible_only(), value),
             None if slf.get().state()?.visible_only() => {
-                Ok(Some(pyo3::intern!(slf.py(), "").clone().into_any()))
+                Ok(pyo3::intern!(slf.py(), "").clone().into_any())
             }
-            None => Ok(Some(value.clone().into_any())),
+            None => Ok(value.clone().into_any()),
         }
     }
 }
@@ -288,13 +310,49 @@ impl StyleBase {
     }
 }
 
+// The low-level public API accepts an ordered iterable, including duplicates.
+#[pyfunction]
+#[pyo3(signature=(text,mode,fg,bg,attrs,visible,url))]
+fn stylize<'py>(
+    text: &Bound<'py, PyString>,
+    mode: u8,
+    fg: &Bound<'py, PyAny>,
+    bg: &Bound<'py, PyAny>,
+    attrs: &Bound<'py, PyAny>,
+    visible: bool,
+    url: &Bound<'py, PyAny>,
+) -> PyResult<Bound<'py, PyAny>> {
+    let py = text.py();
+    if mode == 0 {
+        return Ok(if visible {
+            PyString::new(py, "").into_any()
+        } else {
+            text.clone().into_any()
+        });
+    }
+    let mut frame = Frame::new();
+    for (value, background) in [(fg, false), (bg, true)] {
+        if !value.is_none() {
+            frame.color(color::read(value)?, background, mode);
+        }
+    }
+    for attr in attrs.try_iter()? {
+        let c = color::code(&attr?)?;
+        frame.attribute(c.start, c.end);
+    }
+    Codes::from_frame(py, frame, url)?.render(visible, text)
+}
+
 #[pymodule]
 fn _native(m: &Bound<'_, PyModule>) -> PyResult<()> {
-    m.add_function(wrap_pyfunction!(strip::strip_ansi, m)?)?;
+    m.add_function(wrap_pyfunction!(unicode::strip_ansi, m)?)?;
     m.add_function(wrap_pyfunction!(color::palette, m)?)?;
     m.add_function(wrap_pyfunction!(color::ansi16, m)?)?;
-    m.add_function(wrap_pyfunction!(color::hex_rgb, m)?)?;
-    m.add_function(wrap_pyfunction!(palette::named_colors, m)?)?;
+    m.add_function(wrap_pyfunction!(color::rgb_to_ansi_16, m)?)?;
+    m.add_function(wrap_pyfunction!(color::named_colors, m)?)?;
+    m.add_function(wrap_pyfunction!(stylize, m)?)?;
+    m.add_function(wrap_pyfunction!(color::color_codes, m)?)?;
+    m.add_function(wrap_pyfunction!(color::rgb_from_hex_or_named_color, m)?)?;
     m.add_class::<color::Rgb>()?;
     m.add_class::<color::Extended256>()?;
     m.add_class::<color::Ansi16Code>()?;

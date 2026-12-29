@@ -1,5 +1,3 @@
-use pyo3::{prelude::*, types::PyString};
-
 // SGR start sequences do not introduce new closing codes. OSC links, on
 // the other hand, may contain arbitrary text and need ordered replacement.
 pub struct Rules {
@@ -8,15 +6,12 @@ pub struct Rules {
 }
 
 impl Rules {
-    pub fn compile(codes: &super::Codes, py: Python<'_>) -> PyResult<Option<Self>> {
-        if codes.link_offset.is_some() {
-            return Ok(None);
-        }
+    pub fn compile<'a>(pairs: impl Iterator<Item = (&'a str, &'a str)>) -> Option<Self> {
         let mut lookup = [0; 100];
         let mut reopen = vec![String::new()];
-        for (start, close) in codes.pairs(py, codes.start.bind(py).to_str()?)? {
+        for (start, close) in pairs {
             let [27, b'[', tens @ b'0'..=b'9', ones @ b'0'..=b'9', b'm'] = close.as_bytes() else {
-                return Ok(None);
+                return None;
             };
 
             // A second replacement for the same close inserts its start
@@ -29,19 +24,11 @@ impl Rules {
                 reopen[*index as usize].insert_str(0, start);
             }
         }
-        Ok(Some(Self { lookup, reopen }))
+        Some(Self { lookup, reopen })
     }
 
-    pub fn render<'py>(
-        &self,
-        codes: &super::Codes,
-        text: &Bound<'py, PyString>,
-    ) -> Option<Bound<'py, PyString>> {
-        let py = text.py();
-        let s = text.to_str().ok()?;
-        let prefix = codes.prefix.bind(py).to_str().ok()?;
-        let start = codes.start.bind(py).to_str().ok()?;
-        let end = codes.end.bind(py).to_str().ok()?;
+    #[inline]
+    pub fn render(&self, s: &str, prefix: &str, start: &str, end: &str) -> String {
         let mut out = String::with_capacity(
             prefix.len() + s.len() + end.len() + start.len() + s.len().min(4096),
         );
@@ -98,6 +85,6 @@ impl Rules {
         }
         out.push_str(&s[from..]);
         out.push_str(end);
-        Some(PyString::new(py, &out))
+        out
     }
 }

@@ -10,3 +10,4 @@ def check_invalid() -> None:
     style.rgb(255, 0)  # ty: ignore[invalid-argument-type]
     style.extend(accent=123)  # ty: ignore[invalid-argument-type]
     style.strikethrough.rgb(object())  # ty: ignore[no-matching-overload]
+    style.extensions["bad"] = "red"  # ty: ignore[invalid-assignment]

@@ -6,7 +6,7 @@ from coloredstrings import StyleBuilder
 
 
 def check_public_api() -> None:
-    style = StyleBuilder()
+    style = StyleBuilder(mode=None, extensions=None)
     colors: Mapping[str, str] = {"accent": "coral"}
     assert_type(style.extend(colors).accent.bold("ok"), str)
     assert_type(cs.coral.on.rebeccapurple.bold, StyleBuilder)

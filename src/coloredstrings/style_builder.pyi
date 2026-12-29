@@ -168,9 +168,9 @@ class StyleBuilder:
         bg: types.Color | None = ...,
         attrs: frozenset[types.Attribute] = ...,
         next_color_for_bg: bool = ...,
-        mode: types.ColorMode = ...,
+        mode: types.ColorMode | None = ...,
         only_visible_if_colors_enabled: bool = ...,
-        extensions: dict[str, StyleExtension] = ...,
+        extensions: Mapping[str, StyleExtension] | None = ...,
         url: str | None = ...,
     ) -> None: ...
     @property
@@ -186,7 +186,7 @@ class StyleBuilder:
     @property
     def only_visible_if_colors_enabled(self) -> bool: ...
     @property
-    def extensions(self) -> dict[str, StyleExtension]: ...
+    def extensions(self) -> Mapping[str, StyleExtension]: ...
     @property
     def url(self) -> str | None: ...
     @classmethod
@@ -196,9 +196,6 @@ class StyleBuilder:
         self, *args: object, sep: str = " ", mode: types.ColorMode | None = None
     ) -> str:
         """Join arguments with sep and apply this style."""
-    def _call_python(
-        self, *args: object, sep: str = " ", mode: types.ColorMode | None = None
-    ) -> str: ...
     def color_mode(self, mode: types.ColorMode) -> Self: ...
     def color256(self, index: int) -> Self:
         """Select an ANSI palette index from 0 to 255."""

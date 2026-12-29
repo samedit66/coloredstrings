@@ -4,7 +4,7 @@ use super::{attributes::Attributes, StyleBase};
 use pyo3::{
     class::gc::{PyTraverseError, PyVisit},
     prelude::*,
-    types::{PyDict, PyFrozenSet, PyString, PyTuple},
+    types::{PyDict, PyFrozenSet, PyMappingProxy, PyString, PyTuple},
 };
 
 pub struct State {
@@ -87,7 +87,7 @@ impl StyleBase {
         next_bg: bool,
         mode: Py<PyAny>,
         visible: bool,
-        extensions: Py<PyDict>,
+        extensions: Option<&Bound<'_, PyDict>>,
         url: Py<PyAny>,
     ) -> PyResult<()> {
         self.install(State {
@@ -97,7 +97,11 @@ impl StyleBase {
             next_bg,
             mode,
             visible,
-            extensions,
+            extensions: match extensions {
+                Some(entries) => entries.copy()?,
+                None => PyDict::new(attrs.py()),
+            }
+            .unbind(),
             url,
         })
     }
@@ -137,8 +141,11 @@ impl StyleBase {
         Ok(&self.state()?.mode)
     }
     #[getter]
-    fn extensions(&self) -> PyResult<&Py<PyDict>> {
-        Ok(&self.state()?.extensions)
+    fn extensions<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyMappingProxy>> {
+        Ok(PyMappingProxy::new(
+            py,
+            self.state()?.extensions.bind(py).as_mapping(),
+        ))
     }
     #[getter]
     pub fn url(&self) -> PyResult<&Py<PyAny>> {
@@ -189,7 +196,7 @@ impl StyleBase {
                     "attrs" => state.attrs = Attributes::from_set(value.cast()?)?,
                     "mode" => state.mode = value.unbind(),
                     "url" => state.url = value.unbind(),
-                    "extensions" => state.extensions = value.extract()?,
+                    "extensions" => state.extensions = value.cast::<PyDict>()?.copy()?.unbind(),
                     "next_color_for_bg" => state.next_bg = value.extract()?,
                     "only_visible_if_colors_enabled" => state.visible = value.extract()?,
                     _ => {
@@ -208,40 +215,40 @@ impl StyleBase {
         slf: &Bound<'py, Self>,
         text: &Bound<'py, PyString>,
         mode: Option<u8>,
-    ) -> PyResult<Option<Bound<'py, PyAny>>> {
+    ) -> PyResult<Bound<'py, PyAny>> {
         let Some(depth) = mode else {
             return Self::render_one(slf, text);
         };
         let base = slf.get();
         if depth == 0 {
-            return Ok(Some(if base.state()?.visible {
+            return Ok(if base.state()?.visible {
                 pyo3::intern!(slf.py(), "").clone().into_any()
             } else {
                 text.clone().into_any()
-            }));
+            });
         }
         // Only allocate the other depths if a call overrides this style's mode.
         let slots = base.overrides.get_or_init(Box::default);
         let Some(slot) = slots.get(usize::from(depth - 1)) else {
-            return Ok(None);
+            return Err(pyo3::exceptions::PyValueError::new_err(
+                "invalid color mode",
+            ));
         };
         let codes = match slot.get() {
             Some(value) => value,
             None => {
-                let Some(compiled) = super::Codes::load(slf, depth)? else {
-                    return Ok(None);
-                };
+                let compiled = super::Codes::load(slf, depth)?;
                 slot.get_or_init(|| Box::new(compiled))
             }
         };
         if let Some(plain) = &codes.plain {
             if text.is_exact_instance_of::<PyString>() {
                 if let Some(out) = plain.render(text)? {
-                    return Ok(Some(out));
+                    return Ok(out);
                 }
             }
         }
-        codes.render(slf, text)
+        codes.render(base.state()?.visible, text)
     }
 
     #[pyo3(signature = (*args, **kwargs))]
@@ -253,9 +260,7 @@ impl StyleBase {
         if kwargs.is_none() && args.len() == 1 {
             let arg = args.get_borrowed_item(0)?;
             if let Ok(value) = arg.cast_exact::<PyString>() {
-                if let Some(result) = Self::render_one(slf, &value)? {
-                    return Ok(result);
-                }
+                return Self::render_one(slf, &value);
             }
         }
         slf.call_method("_render_args", args, kwargs)
@@ -263,14 +268,7 @@ impl StyleBase {
 }
 
 impl State {
-    pub fn compile(
-        &self,
-        py: Python<'_>,
-        depth: u8,
-    ) -> PyResult<Option<coloredstrings_core::ansi::Frame>> {
-        if depth == 0 {
-            return Ok(None);
-        }
+    pub fn compile(&self, py: Python<'_>, depth: u8) -> PyResult<coloredstrings_core::ansi::Frame> {
         let mut frame = coloredstrings_core::ansi::Frame::new();
         if !self.fg.is_none(py) {
             frame.color(super::color::read(self.fg.bind(py))?, false, depth);
@@ -281,6 +279,6 @@ impl State {
         if let Some(attrs) = &self.attrs {
             attrs.get().apply(&mut frame);
         }
-        Ok(Some(frame))
+        Ok(frame)
     }
 }
