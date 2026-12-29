@@ -11,3 +11,9 @@ wheels/
 
 # Environment variables
 .env
+/benchmark.csv
+
+/.venv-*/
+target/
+/src/coloredstrings/_native*.so
+/src/coloredstrings/_native*.pyd

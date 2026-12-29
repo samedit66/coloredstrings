@@ -1,12 +1,9 @@
-import dataclasses
 import enum
-from typing import TypeAlias
 
-
-@dataclasses.dataclass(frozen=True)
-class Ansi16Code:
-    start: int
-    end: int
+from ._native import Ansi16Code as Ansi16Code
+from ._native import Extended256 as Extended256
+from ._native import Rgb as Rgb
+from .color_support import ColorMode as ColorMode
 
 
 class Attribute(enum.Enum):
@@ -72,44 +69,14 @@ class Ansi16Color(enum.Enum):
         return Ansi16Code(self.value.start + 10, BG_RESET)
 
 
-def _validate_color_byte(value: int, name: str) -> None:
-    if isinstance(value, bool) or not isinstance(value, int):
-        raise TypeError(f"{name} must be an integer")
-    if not 0 <= value <= 255:
-        raise ValueError(f"{name} must be between 0 and 255, got {value}")
+Color = Ansi16Color | Extended256 | Rgb
 
 
-@dataclasses.dataclass(frozen=True)
-class Extended256:
-    index: int
-
-    def __post_init__(self) -> None:
-        _validate_color_byte(self.index, "Palette index")
-
-
-@dataclasses.dataclass(frozen=True)
-class Rgb:
-    r: int
-    g: int
-    b: int
-
-    def __post_init__(self) -> None:
-        _validate_color_byte(self.r, "Red component")
-        _validate_color_byte(self.g, "Green component")
-        _validate_color_byte(self.b, "Blue component")
-
-
-Color: TypeAlias = Ansi16Color | Extended256 | Rgb
-
-
-class ColorMode(enum.IntEnum):
-    NO_COLOR = 0
-    ANSI_16 = 1
-    EXTENDED_256 = 2
-    TRUE_COLOR = 3
-
-
-@dataclasses.dataclass(frozen=True)
 class CodePair:
+    __slots__ = ("start", "end")
     start: str
     end: str
+
+    def __init__(self, start: str, end: str) -> None:
+        self.start = start
+        self.end = end

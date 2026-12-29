@@ -1,7 +1,7 @@
 [project]
 name = "coloredstrings"
 version = "4.0.1"
-description = "Colorize Different."
+description = "Fast ANSI terminal styling for Python powered by Rust."
 readme = "README.md"
 authors = [
     { name = "samedit66", email = "samedit66@yandex.ru" }
@@ -17,7 +17,10 @@ classifiers = [
     "Development Status :: 5 - Production/Stable",
     "Environment :: Console",
     "Intended Audience :: Developers",
-    "Operating System :: OS Independent",
+    "Operating System :: MacOS :: MacOS X",
+    "Operating System :: Microsoft :: Windows",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Rust",
     "Programming Language :: Python",
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3.11",
@@ -39,12 +42,13 @@ dependencies = []
 "Changelog" = "https://github.com/samedit66/coloredstrings/releases"
 
 [build-system]
-requires = ["uv_build>=0.14.0,<0.15"]
-build-backend = "uv_build"
+requires = ["maturin==1.17.3"]
+build-backend = "maturin"
 
 [dependency-groups]
 dev = [
-    "pre-commit>=4.3.0",
+    "prek>=0.3,<1",
+    "pyright==1.1.414",
     "pytest>=8.4.1",
     "ruff>=0.12.11",
     "ty>=1.5.0,<2",
@@ -57,7 +61,7 @@ target-version = "py311"
 extend-select = ["ANN", "I", "RUF022"]
 
 [tool.ruff.lint.per-file-ignores]
-"tests/test_chalk.py" = ["ANN"]
+"tests/test_styles.py" = ["ANN"]
 "tests/test_logger.py" = ["ANN"]
 "tests/test_utils.py" = ["ANN"]
 
@@ -65,7 +69,7 @@ extend-select = ["ANN", "I", "RUF022"]
 python-version = "3.11"
 
 [tool.ty.src]
-include = ["src", "tests", "examples"]
+include = ["src", "tests", "examples", "scripts"]
 
 [tool.ty.rules]
 blanket-ignore-comment = "error"
@@ -78,3 +82,9 @@ unsound-return = "error"
 unsound-yield = "error"
 unused-ignore-comment = "error"
 unused-type-ignore-comment = "error"
+
+[tool.maturin]
+manifest-path = "crates/python/Cargo.toml"
+python-source = "src"
+module-name = "coloredstrings._native"
+locked = true

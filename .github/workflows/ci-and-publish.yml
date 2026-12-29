@@ -1,108 +1,133 @@
 name: ci
 
-# Triggers:
-# - push to main or PRs to main => run tests matrix
-# - push tags v* => run tests matrix and (if semver) publish after tests pass
 on:
   push:
-    branches: ["main"]
-    tags:
-      - "v*"
+    branches: [main, "build/**", "experiment/rust-core"]
+    tags: ["v*"]
   pull_request:
-    branches: ["main"]
+    branches: [main]
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 concurrency:
   group: ci-and-publish-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  build:
-    name: Build & test matrix
+  portable:
+    name: Static checks and source distribution
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          version: "0.14.0"
+          python-version: "3.11"
+      - run: uv sync --frozen
+      - run: uv run --frozen ruff check .
+      - run: uv run --frozen ruff format --check .
+      - run: uv check --frozen
+      - run: uv run --frozen python scripts/stubs.py --check
+      - run: uv run --frozen pyright tests/typing/check_public_api.py
+      - run: uv run --frozen python benchmarks/render.py --check
+      - run: cargo fmt --all --check
+      - run: cargo clippy --workspace --locked --all-targets -- -D warnings
+      - run: cargo test --workspace --locked
+      - run: uv build --no-sources --sdist
+      - name: Rebuild and test the source archive
+        run: |
+          uv build --wheel --no-sources dist/*.tar.gz --out-dir target/rebuilt
+          uv pip install --reinstall --no-deps target/rebuilt/*.whl
+          uv run --no-sync python -m pytest -q
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: portable
+          path: dist/*
+          if-no-files-found: error
+
+  wheels:
+    name: ${{ matrix.os }} / CPython ${{ matrix.python }}
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest]
-        python-version: ["3.11", "3.12", "3.13", "3.14", "3.15"]
-
+        os: [ubuntu-latest, ubuntu-24.04-arm, windows-latest]
+        python: ["3.11", "3.12", "3.13", "3.14", "3.15"]
+        # Reuse a single arm64 runner across all Python versions.
+        include:
+          - os: macos-latest
+            python: "3.11-3.15"
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Install uv (reads pyproject.toml) and set Python
-        uses: astral-sh/setup-uv@v6
+      - uses: actions/checkout@v7.0.1
+      - uses: astral-sh/setup-uv@v10.4.2
         with:
           version: "0.14.0"
-          python-version: ${{ matrix.python-version }}
-          enable-cache: true
-
-      - name: Sync dependencies (includes dev dependencies)
-        run: |
-          # create and populate a venv according to pyproject/uv.lock
-          uv sync --frozen
-
-      - name: Lint
-        run: uv run --frozen ruff check .
-      - name: Check formatting
-        run: uv run --frozen ruff format --check .
-      - name: Check types
-        run: uv check --frozen
-      - name: Run tests
-        run: uv run --frozen pytest -q
-
-  windows-redirect:
-    name: Check redirected output on Windows
-    runs-on: windows-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v6
+          python-version: ${{ runner.os == 'macOS' && '3.11' || matrix.python }}
+      - name: Build manylinux wheel
+        if: runner.os == 'Linux'
+        uses: PyO3/maturin-action@v1.51.0
         with:
-          python-version: "3.13"
-      - run: uv run --frozen pytest -q tests/test_color_support.py -k redirected_output
+          maturin-version: "1.17.3"
+          manylinux: "2_28"
+          command: build
+          args: --manifest-path crates/python/Cargo.toml --release --locked -i python${{ matrix.python }} -o dist
+      - name: Test installed native wheels
+        shell: bash
+        run: |
+          if [[ "$RUNNER_OS" == macOS ]]; then
+            for version in 3.11 3.12 3.13 3.14 3.15; do
+              echo "::group::CPython $version"
+              uv python install "$version"
+              UV_PYTHON="$version" UV_PROJECT_ENVIRONMENT=".venv-$version" bash scripts/test-wheels.sh
+              echo "::endgroup::"
+            done
+          elif [[ "$RUNNER_OS" == Linux ]]; then
+            bash scripts/test-wheels.sh --prebuilt
+          else
+            bash scripts/test-wheels.sh
+          fi
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: wheel-${{ matrix.os }}-${{ matrix.python }}
+          path: dist/*.whl
+          if-no-files-found: error
+
+  verify:
+    name: Verify distribution matrix
+    needs: [portable, wheels]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          path: dist
+          merge-multiple: true
+      - run: python3 scripts/check_dist.py
 
   publish:
-    name: Build & Publish (only for semver tags, after tests)
+    name: Publish tested artifacts
     runs-on: ubuntu-latest
-    needs: [build, windows-redirect]
-    # ensure this only runs for tag refs (pushes to tags trigger the workflow too)
-    if: startsWith(github.ref, 'refs/tags/')
-
+    needs: verify
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Verify tag follows semver (vMAJOR.MINOR.PATCH, optional -prerelease)
-        run: |
-          echo "GITHUB_REF=${GITHUB_REF}"
-          if [[ ! "${GITHUB_REF}" =~ ^refs/tags/v[0-9]+\.[0-9]+\.[0-9]+(-[A-Za-z0-9.-]+)?$ ]]; then
-            echo "ERROR: Tag '${GITHUB_REF}' does not match required semver pattern vMAJOR.MINOR.PATCH (optional -prerelease)"
-            exit 1
-          fi
-          echo "Tag looks semver-like; continuing."
-
-      - name: Install uv and set Python for publishing
-        uses: astral-sh/setup-uv@v6
+      - name: Check release tag
+        run: '[[ "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[A-Za-z0-9.-]+)?$ ]]'
+      - uses: astral-sh/setup-uv@v10.4.2
         with:
-          version: "latest"
-          python-version: "3.11"
-          enable-cache: true
-
-      - name: Upgrade pip & install uv (safety)
+          version: "0.14.0"
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Match release tag to package version
         run: |
-          python -m pip install --upgrade pip
-          python -m pip install uv
-
-      - name: Build distributions (uv build)
-        run: |
-          uv build --no-sources
-        working-directory: .
-
-      - name: Publish to PyPI (uv publish)
+          test -f "dist/coloredstrings-${GITHUB_REF_NAME#v}.tar.gz"
+      - name: Publish to PyPI
         env:
           UV_PUBLISH_USERNAME: ${{ secrets.UV_PUBLISH_USERNAME }}
           UV_PUBLISH_PASSWORD: ${{ secrets.UV_PUBLISH_PASSWORD }}
         run: |
-          # Uncomment to perform a dry-run first:
           uv publish --dry-run
           uv publish --no-progress

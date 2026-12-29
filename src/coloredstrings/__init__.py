@@ -1,68 +1,10 @@
-from .style_builder import StyleBuilder
-from .types import ColorMode
-from .utils import strip_ansi
+from __future__ import annotations
 
-style = StyleBuilder()
+from .color_support import ColorMode
+from .color_support import detect_color_support as _detect_color_support
 
-on = style.on
-
-black = style.black
-red = style.red
-green = style.green
-yellow = style.yellow
-blue = style.blue
-magenta = style.magenta
-cyan = style.cyan
-white = style.white
-bright_black = style.bright_black
-gray = bright_black
-grey = bright_black
-bright_red = style.bright_red
-bright_green = style.bright_green
-bright_yellow = style.bright_yellow
-bright_blue = style.bright_blue
-bright_magenta = style.bright_magenta
-bright_cyan = style.bright_cyan
-bright_white = style.bright_white
-
-reset = style.reset
-bold = style.bold
-dim = style.dim
-faint = style.faint
-dark = style.dark
-italic = style.italic
-underline = style.underline
-blink = style.blink
-slow_blink = style.slow_blink
-rapid_blink = style.rapid_blink
-inverse = style.inverse
-reverse = style.reverse
-hidden = style.hidden
-concealed = style.concealed
-strike = style.strike
-strikethrough = style.strikethrough
-framed = style.framed
-encircle = style.encircle
-circle = style.circle
-overline = style.overline
-double_underline = style.double_underline
-visible = style.visible
-link = style.link
-
-color_mode = style.color_mode
-color256 = style.color256
-rgb = style.rgb
-
-extend = style.extend
-
-
-def __getattr__(name: str) -> StyleBuilder:
-    return style.__getattr__(name)
-
-
-def __dir__() -> list[str]:
-    return __all__
-
+# Capture the terminal mode at import. Materialize styles on first use.
+_DEFAULT_MODE = _detect_color_support()
 
 __all__ = [
     "ColorMode",
@@ -116,3 +58,45 @@ __all__ = [
     "white",
     "yellow",
 ]
+
+
+def _publish_defaults() -> None:
+    from .style_builder import StyleBuilder
+
+    base = StyleBuilder(mode=_DEFAULT_MODE)
+    exports = {
+        name: getattr(base, name)
+        for name in __all__
+        if name not in ("ColorMode", "StyleBuilder", "style", "strip_ansi", "rgb")
+    }
+    globals().update(exports, StyleBuilder=StyleBuilder, style=base)
+
+
+def __getattr__(name: str) -> object:
+    if name in {"types", "utils", "stylize", "style_builder", "ansi_conversions"}:
+        from importlib import import_module
+
+        return import_module(f".{name}", __name__)
+    if name == "strip_ansi":
+        from .utils import strip_ansi
+
+        globals()[name] = strip_ansi
+        return strip_ansi
+    if name.startswith("_"):
+        raise AttributeError(name)
+    if "style" not in globals():
+        _publish_defaults()
+    if name == "rgb":
+        globals()[name] = globals()["style"].rgb
+    if name in __all__:
+        return globals()[name]
+    return globals()["style"].__getattr__(name)
+
+
+def __dir__() -> list[str]:
+    return __all__
+
+
+if "style" in globals():
+    globals().pop("rgb", None)
+    _publish_defaults()

@@ -1,0 +1,104 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="574" viewBox="0 0 1080 574" role="img" aria-labelledby="title description">
+  <title id="title">Python benchmark</title>
+  <desc id="description">Median nanoseconds per call. Bold red. Both bar charts start at zero and use the same scale.</desc>
+  <style>
+    text { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 23px; letter-spacing: -.5px }
+    .paper { fill: #f6f4eb }
+    .ink { fill: #161615 }
+    .rule { stroke: #161615 }
+    .bar { fill: #161615; opacity: .76 }
+    .track { fill: #161615; opacity: .09 }
+    .title { font-size: 50px; font-weight: bold; letter-spacing: -2.6px }
+    .caption { font-size: 21px }
+    .unit { font-weight: bold; font-size: 24px; letter-spacing: -.8px }
+    .time { font-variant-numeric: tabular-nums; text-anchor: end }
+    @media (prefers-color-scheme: dark) {
+      .paper { fill: #161615 }
+      .ink, .bar, .track { fill: #f6f4eb }
+      .track { opacity: .15 }
+      .rule { stroke: #f6f4eb }
+    }
+  </style>
+  <rect width="1080" height="574" class="paper"/>
+  <g class="ink">
+    <text x="38" y="69" class="title">Python</text>
+    <text x="41" y="103" class="caption">Bold red · ns per call · Lower is faster</text>
+    <g transform="translate(590 0)" fill="none" stroke-width="8">
+    <path stroke="#f04534" d="M-10 68H129c77 0 77 -40 155 -40H510"/>
+    <path stroke="#fc8127" d="M-10 78H132c77 0 77 -40 155 -40H510"/>
+    <path stroke="#f7be1a" d="M-10 88H135c77 0 77 -40 155 -40H510"/>
+    <path stroke="#22aa6d" d="M-10 98H138c77 0 77 -40 155 -40H510"/>
+    <path stroke="#1485db" d="M-10 108H141c77 0 77 -40 155 -40H510"/>
+    <path stroke="#4846cb" d="M-10 118H144c77 0 77 -40 155 -40H510"/>
+    <path stroke="#a64aaa" d="M-10 128H147c77 0 77 -40 155 -40H510"/>
+    </g>
+    <path class="rule" d="M40 143H1040" stroke-width="2"/>
+    <text class="unit" x="41" y="180">Library</text>
+    <text class="unit" x="280" y="180">32 characters</text>
+    <text class="unit" x="681" y="180">1,024 characters</text>
+    <g transform="translate(0 221)" font-weight="bold">
+      <rect x="28" y="-25" width="1024" height="50" class="ink"/>
+      <text x="41" y="8" class="paper">coloredstrings</text>
+      <rect x="280" y="-7" width="263" height="14" class="paper" opacity=".19"/>
+      <rect x="280" y="-7" width="4.32" height="14" class="paper"/>
+      <text x="638" y="8" class="time paper">18.1</text>
+      <rect x="681" y="-7" width="263" height="14" class="paper" opacity=".19"/>
+      <rect x="681" y="-7" width="9.99" height="14" class="paper"/>
+      <text x="1039" y="8" class="time paper">41.8</text>
+    </g>
+    <g transform="translate(0 272)">
+      <text x="41" y="8">Colorama</text>
+      <rect x="280" y="-7" width="263" height="14" class="track"/>
+      <rect x="280" y="-7" width="6.27" height="14" class="bar"/>
+      <text x="638" y="8" class="time">26.2</text>
+      <rect x="681" y="-7" width="263" height="14" class="track"/>
+      <rect x="681" y="-7" width="16.55" height="14" class="bar"/>
+      <text x="1039" y="8" class="time">69.2</text>
+    </g>
+    <g transform="translate(0 323)">
+      <text x="41" y="8">Rich</text>
+      <rect x="280" y="-7" width="263" height="14" class="track"/>
+      <rect x="280" y="-7" width="15.62" height="14" class="bar"/>
+      <text x="638" y="8" class="time">65.3</text>
+      <rect x="681" y="-7" width="263" height="14" class="track"/>
+      <rect x="681" y="-7" width="20.96" height="14" class="bar"/>
+      <text x="1039" y="8" class="time">87.7</text>
+    </g>
+    <g transform="translate(0 374)">
+      <text x="41" y="8">Click</text>
+      <rect x="280" y="-7" width="263" height="14" class="track"/>
+      <rect x="280" y="-7" width="55.90" height="14" class="bar"/>
+      <text x="638" y="8" class="time">233.8</text>
+      <rect x="681" y="-7" width="263" height="14" class="track"/>
+      <rect x="681" y="-7" width="63.66" height="14" class="bar"/>
+      <text x="1039" y="8" class="time">266.2</text>
+    </g>
+    <g transform="translate(0 425)">
+      <text x="41" y="8">termcolor</text>
+      <rect x="280" y="-7" width="263" height="14" class="track"/>
+      <rect x="280" y="-7" width="60.66" height="14" class="bar"/>
+      <text x="638" y="8" class="time">253.7</text>
+      <rect x="681" y="-7" width="263" height="14" class="track"/>
+      <rect x="681" y="-7" width="71.15" height="14" class="bar"/>
+      <text x="1039" y="8" class="time">297.6</text>
+    </g>
+    <g transform="translate(0 476)">
+      <text x="41" y="8">Blessed</text>
+      <rect x="280" y="-7" width="263" height="14" class="track"/>
+      <rect x="280" y="-7" width="91.14" height="14" class="bar"/>
+      <text x="638" y="8" class="time">381.2</text>
+      <rect x="681" y="-7" width="263" height="14" class="track"/>
+      <rect x="681" y="-7" width="174.69" height="14" class="bar"/>
+      <text x="1039" y="8" class="time">730.6</text>
+    </g>
+    <g transform="translate(0 527)">
+      <text x="41" y="8">colored</text>
+      <rect x="280" y="-7" width="263" height="14" class="track"/>
+      <rect x="280" y="-7" width="252.50" height="14" class="bar"/>
+      <text x="638" y="8" class="time">1,056.1</text>
+      <rect x="681" y="-7" width="263" height="14" class="track"/>
+      <rect x="681" y="-7" width="258.83" height="14" class="bar"/>
+      <text x="1039" y="8" class="time">1,082.6</text>
+    </g>
+  </g>
+</svg>

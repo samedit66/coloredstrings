@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="520" viewBox="0 0 1280 520" role="img" aria-label="coloredstrings — terminal styling for Python">
+  <rect width="1280" height="520" fill="#131312"/>
+  <g fill="#f6f4eb" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">
+    <text x="54" y="182" font-size="187" font-weight="bold" letter-spacing="-10">coloredstrings</text>
+    <text x="66" y="265" font-size="39" font-weight="500" letter-spacing="-1.3">Python styling with Rust</text>
+    <text x="1212" y="463" text-anchor="end" font-size="33" letter-spacing="-1">18 ns. 16 million colors. Zero dependencies.</text>
+  </g>
+  <g fill="none" stroke-width="16">
+    <path stroke="#f04534" d="M-10 354H311c197 0 197 -93 394 -93H1290"/>
+    <path stroke="#fc8127" d="M-10 373H317c197 0 197 -93 394 -93H1290"/>
+    <path stroke="#f7be1a" d="M-10 392H323c197 0 197 -93 394 -93H1290"/>
+    <path stroke="#22aa6d" d="M-10 411H329c197 0 197 -93 394 -93H1290"/>
+    <path stroke="#1485db" d="M-10 430H335c197 0 197 -93 394 -93H1290"/>
+    <path stroke="#4846cb" d="M-10 449H341c197 0 197 -93 394 -93H1290"/>
+    <path stroke="#a64aaa" d="M-10 468H347c197 0 197 -93 394 -93H1290"/>
+  </g>
+</svg>
