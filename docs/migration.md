@@ -24,13 +24,18 @@ Named styles, RGB, hex, custom code pairs and four color modes are available. Re
 
 ### Colorama
 
-```python
-from coloredstrings.compat.colorama import Back, Fore, Style
+If you use Colorama for ANSI constants and Windows console setup, replace the import and remove Colorama from your dependencies.
 
+```python
+from coloredstrings.compat.colorama import Back, Fore, Style, just_fix_windows_console
+
+just_fix_windows_console()
 print(Fore.WHITE + Back.RED + " FAIL " + Style.RESET_ALL)
 ```
 
-Use the ANSI constants directly. Keep Colorama if you need stream wrapping or Windows console initialization.
+Call `just_fix_windows_console()` at startup when using raw ANSI constants. It enables native ANSI processing for Windows console outputs, leaves redirected streams alone and is safe to repeat on any platform. The [native styles](guide.md#color-detection) handle setup automatically.
+
+The adapter does not implement `init(autoreset=True)`, wrap streams or emulate ANSI on legacy Windows consoles. Use `Style.RESET_ALL` to reset raw styles explicitly.
 
 ### termcolor
 

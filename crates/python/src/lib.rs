@@ -8,6 +8,8 @@ mod swatch;
 mod transition;
 mod unicode;
 mod vector;
+#[cfg(windows)]
+mod windows;
 use coloredstrings_core::{ansi::Frame, nested};
 use pyo3::ffi;
 use pyo3::prelude::*;
@@ -346,6 +348,8 @@ fn stylize<'py>(
 
 #[pymodule]
 fn _native(m: &Bound<'_, PyModule>) -> PyResult<()> {
+    #[cfg(windows)]
+    m.add_function(wrap_pyfunction!(windows::enable_windows_vt, m)?)?;
     compat::register(m)?;
     m.add_function(wrap_pyfunction!(unicode::strip_ansi, m)?)?;
     m.add_function(wrap_pyfunction!(color::palette, m)?)?;

@@ -28,7 +28,9 @@ class StyleBuilder(StyleBase):
             bg,
             attrs,
             next_color_for_bg,
-            color_support.detect_color_support() if mode is None else mode,
+            color_support._prepare_output(color_support.detect_color_support())
+            if mode is None
+            else mode,
             only_visible_if_colors_enabled,
             extensions
             if extensions is None or isinstance(extensions, dict)
@@ -39,7 +41,11 @@ class StyleBuilder(StyleBase):
     @classmethod
     def for_stream(cls, stream: object) -> StyleBuilder:
         """Create styles using the color mode detected for this output stream."""
-        return cls(mode=color_support.detect_color_support(stream))
+        return cls(
+            mode=color_support._prepare_output(
+                color_support.detect_color_support(stream), stream
+            )
+        )
 
     def _render_args(
         self,

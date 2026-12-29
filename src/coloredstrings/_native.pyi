@@ -1,3 +1,4 @@
+import sys
 from collections.abc import Iterable, Mapping
 from typing import Self, TypeVar
 
@@ -6,6 +7,9 @@ from .types import Attribute, Color, ColorMode
 
 _T = TypeVar("_T")
 _S = TypeVar("_S", bound="StyleBase")
+
+if sys.platform == "win32":
+    def enable_windows_vt(stream: object) -> bool | None: ...
 
 class StyleBase:
     fg: Color | None

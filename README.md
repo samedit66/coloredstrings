@@ -43,6 +43,7 @@ print(cs.dim(f"  expected {cs.yellow('port')} in server.toml"))
 - **Make it yours.** Give your favorite styles names and build a theme with `cs.extend()`.
 - **Terminal aware.** Colors adapt to your terminal and switch off when you pipe output to a file.
 - **Switch in seconds.** [Six familiar styling APIs](#already-using-another-library) come with coloredstrings.
+- **Native Windows support.** [Enable ANSI automatically](docs/guide.md#color-detection) on modern Windows consoles without Colorama or stream wrappers.
 - **Zero runtime dependencies.** Prebuilt wheels include the Rust core.
 
 ## Quick start

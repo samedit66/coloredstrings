@@ -1,6 +1,17 @@
-"""Colorama string constants only. Stream conversion is out of scope."""
+"""Colorama constants and native Windows ANSI setup."""
+
+import sys
 
 from .._native import sgr as _sgr
+
+
+def just_fix_windows_console() -> None:
+    """Enable ANSI on Windows console outputs without replacing Python streams."""
+    if sys.platform == "win32":
+        from .._native import enable_windows_vt
+
+        enable_windows_vt(sys.stdout)
+        enable_windows_vt(sys.stderr)
 
 
 class Fore:

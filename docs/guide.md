@@ -142,7 +142,9 @@ errors = cs.StyleBuilder.for_stream(sys.stderr)
 print(errors.red("Permission denied"), file=sys.stderr)
 ```
 
-> **Note** `for_stream()` detects the mode when the builder is created. Recreate it if the destination changes. Module-level styles still capture stdout's mode at import time. Combining them with later redirection or stderr output can select the wrong mode. Color detection on Windows does not enable VT processing. A console with VT disabled may display escape sequences despite detecting truecolor.
+> **Note** `for_stream()` detects the mode when the builder is created. Recreate it if the destination changes. Module-level styles still capture stdout's mode at import time. Combining them with later redirection or stderr output can select the wrong mode.
+
+On Windows, the first use of color-enabled module styles enables native ANSI processing on console outputs. Importing coloredstrings alone leaves the console unchanged. `for_stream()` prepares only the selected destination. If Windows rejects the mode change on a detected console, automatic styles fall back to plain text. Files and pipes keep their existing color policy. No Colorama installation or stream wrapping is required.
 
 Use `color_mode()` for a chain or `mode=` for one call. The available modes are `NO_COLOR`, `ANSI_16`, `EXTENDED_256`, and `TRUE_COLOR` on `cs.ColorMode`. For example, a test can assert `cs.red("failed", mode=cs.ColorMode.NO_COLOR) == "failed"` on any machine.
 

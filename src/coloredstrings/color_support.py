@@ -14,6 +14,19 @@ class ColorMode(enum.IntEnum):
     TRUE_COLOR = 3
 
 
+def _prepare_output(mode: ColorMode, stream: object | None = None) -> ColorMode:
+    """Enable Windows ANSI once per builder, leaving redirected streams alone."""
+    if sys.platform == "win32" and mode != ColorMode.NO_COLOR:
+        from ._native import enable_windows_vt
+
+        if stream is None:
+            stream = sys.stdout
+            enable_windows_vt(sys.stderr)
+        if enable_windows_vt(stream) is False:
+            return ColorMode.NO_COLOR
+    return mode
+
+
 def detect_color_support(stream: object | None = None) -> ColorMode:
     """
     Detect the best ColorMode available for the given stream and environment.

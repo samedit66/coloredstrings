@@ -61,9 +61,10 @@ __all__ = [
 
 
 def _publish_defaults() -> None:
+    from .color_support import _prepare_output
     from .style_builder import StyleBuilder
 
-    base = StyleBuilder(mode=_DEFAULT_MODE)
+    base = StyleBuilder(mode=_prepare_output(_DEFAULT_MODE))
     exports = {
         name: getattr(base, name)
         for name in __all__

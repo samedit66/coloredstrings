@@ -4,7 +4,7 @@ These opt-in adapters target short terminal strings. Keep the original package i
 
 | Import | Try this | Boundary |
 | --- | --- | --- |
-| `from coloredstrings.compat.colorama import Fore, Back, Style` | `Fore.RED + text + Style.RESET_ALL` | Constants only. No stream wrapping or Windows initialization. |
+| `from coloredstrings.compat.colorama import Fore, Back, Style` | `Fore.RED + text + Style.RESET_ALL` | ANSI constants and `just_fix_windows_console()`. No stream wrapping or ANSI emulation. |
 | `from coloredstrings.compat.termcolor import colored, cprint` | `colored(text, "red", attrs=["bold"])` | Common ANSI and RGB calls. Environment detection and invalid inputs need broader testing. |
 | `from coloredstrings.compat import click` | `click.style(text, fg="red", bold=True)` | Only style and unstyle. No CLI context or echo. |
 | `from coloredstrings.compat.blessed import Terminal` | `Terminal().bold_red(text)` | Basic xterm formatting. No terminfo, input or cursor control. |
