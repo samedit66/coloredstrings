@@ -12,7 +12,7 @@ test:
 	uv run --frozen pytest -q
 
 typecheck:
-	uv run --frozen mypy
+	uv check --frozen
 
 pre-commit-setup:
 	uv run --frozen pre-commit install

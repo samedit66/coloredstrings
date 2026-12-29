@@ -18,7 +18,7 @@ def check_public_api() -> None:
     assert_type(cs.strikethrough.bold, StyleBuilder)
 
     # Unused-ignore checking makes these fail if invalid calls stop being rejected.
-    style.rgb(255)  # type: ignore[call-overload]
-    style.rgb(255, 0)  # type: ignore[call-overload]
-    style.extend(accent=123)  # type: ignore[arg-type]
-    style.strikethrough.rgb(object())  # type: ignore[call-overload]
+    style.rgb(255)  # ty: ignore[invalid-argument-type]
+    style.rgb(255, 0)  # ty: ignore[invalid-argument-type]
+    style.extend(accent=123)  # ty: ignore[invalid-argument-type]
+    style.strikethrough.rgb(object())  # ty: ignore[invalid-argument-type]

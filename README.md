@@ -6,7 +6,7 @@
 [![Supported Python versions](https://img.shields.io/pypi/pyversions/coloredstrings.svg?logo=python&logoColor=FFE873&cacheSeconds=300&release=4.0.1)](https://pypi.org/project/coloredstrings)
 [![Licence](https://img.shields.io/github/license/samedit66/coloredstrings.svg)](https://github.com/samedit66/coloredstrings/blob/main/LICENSE)
 [![Code style: Ruff](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ruff/main/assets/badge/v2.json)](https://github.com/astral-sh/ruff)
-[![Checked with mypy](https://www.mypy-lang.org/static/mypy_badge.svg)](https://mypy-lang.org/)
+[![Checked with ty](https://img.shields.io/badge/checked%20with-ty-6340ac)](https://docs.astral.sh/ty/)
 
 `cs.white.on.red(" FAIL ")` reads about the way it looks. Give that style a name and you can use it anywhere your Python program builds a string.
 
@@ -225,4 +225,4 @@ print(filename("overrides.toml"))
 
 The ANSI codes are assembled when you call the style. The builder opens the foreground, background, and attributes around your text, then closes them in reverse order. With nested colors, it restores the outer color after the inner one closes. Across a line break, it closes and reopens the style so a background stays with its line. [StyleBuilder](https://github.com/samedit66/coloredstrings/blob/dev/src/coloredstrings/style_builder.py) · [ANSI rendering](https://github.com/samedit66/coloredstrings/blob/dev/src/coloredstrings/stylize.py)
 
-Working on a rendering bug? Include the smallest expression that shows it and the color mode you used. `repr(result)` makes a reset code much easier to spot in an issue. To run the suite locally, use `uv sync --frozen` followed by `make check` (lint, formatting, type checks, and tests). [Report an issue](https://github.com/samedit66/coloredstrings/issues)
+Working on a rendering bug? Include the smallest expression that shows it and the color mode you used. `repr(result)` makes a reset code much easier to spot in an issue. To run the suite locally with uv 0.14.0, use `uv sync --frozen` followed by `make check` (lint, formatting, type checks, and tests). Run `uv check --frozen` for type checks alone. [Report an issue](https://github.com/samedit66/coloredstrings/issues)

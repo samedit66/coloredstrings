@@ -44,29 +44,37 @@ build-backend = "uv_build"
 
 [dependency-groups]
 dev = [
-    "mypy>=1.18.2",
     "pre-commit>=4.3.0",
     "pytest>=8.4.1",
     "ruff>=0.12.11",
+    "ty>=1.5.0,<2",
 ]
 
 [tool.ruff]
 target-version = "py311"
 
 [tool.ruff.lint]
-extend-select = ["I", "RUF022"]
+extend-select = ["ANN", "I", "RUF022"]
 
-[tool.mypy]
-python_version = "3.11"
-mypy_path = ["src"]
-files = ["src", "tests", "examples"]
-strict = true
+[tool.ruff.lint.per-file-ignores]
+"tests/test_chalk.py" = ["ANN"]
+"tests/test_logger.py" = ["ANN"]
+"tests/test_utils.py" = ["ANN"]
 
-[[tool.mypy.overrides]]
-module = ["test_chalk", "test_logger", "test_utils"]
-disallow_untyped_defs = false
-disallow_untyped_calls = false
+[tool.ty.environment]
+python-version = "3.11"
 
-[[tool.mypy.overrides]]
-module = ["yachalk", "yachalk.*"]
-ignore_missing_imports = true
+[tool.ty.src]
+include = ["src", "tests", "examples"]
+
+[tool.ty.rules]
+blanket-ignore-comment = "error"
+call-to-function-with-unknown-signature = "error"
+dynamic-function-decorator-return = "error"
+missing-type-argument = "error"
+redundant-cast = "error"
+redundant-condition-strict = "error"
+unsound-return = "error"
+unsound-yield = "error"
+unused-ignore-comment = "error"
+unused-type-ignore-comment = "error"

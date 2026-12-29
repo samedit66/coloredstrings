@@ -1,4 +1,4 @@
-from yachalk import chalk
+from yachalk import chalk  # ty: ignore[import-not-found]
 
 import coloredstrings as cs
 

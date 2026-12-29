@@ -24,9 +24,9 @@ repos:
       language: system
       files: '(\.pyi?$|^(pyproject\.toml|uv\.lock|\.pre-commit-config\.yaml)$)'
       pass_filenames: false
-    - id: mypy
-      name: mypy
-      entry: uv run --frozen mypy
+    - id: ty
+      name: ty
+      entry: uv check --frozen
       language: system
       files: '(\.pyi?$|^(pyproject\.toml|uv\.lock|\.pre-commit-config\.yaml)$)'
       pass_filenames: false
