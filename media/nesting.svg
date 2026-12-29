@@ -1,4 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="424" height="66" viewBox="0 0 424 66" role="img" aria-label="Hello in blue, world in bold red, and back to blue in blue">
-  <rect width="424" height="66" rx="12" fill="#171c2b"/>
-  <text x="24" y="41" font-family="Menlo, Consolas, monospace" font-size="21" fill="#83b4ff">Hello <tspan fill="#ff7b83" font-weight="bold">world</tspan> and back to blue!</text>
-</svg>

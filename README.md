@@ -138,8 +138,6 @@ cs.white.on.blue.bold(" Selected ")
 print(cs.blue(f"Hello {cs.red.bold('world')} and back to blue!"))
 ```
 
-![Hello in blue, world in bold red, then the rest of the sentence in blue](media/nesting.svg)
-
 ### Build your own theme
 
 ```python
