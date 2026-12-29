@@ -2,8 +2,8 @@
   <rect width="1280" height="520" fill="#f6f4eb"/>
   <g fill="#181816" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">
     <text x="54" y="182" font-size="187" font-weight="bold" letter-spacing="-10">coloredstrings</text>
-    <text x="66" y="265" font-size="39" font-weight="500" letter-spacing="-1.3">Terminal styling for Python</text>
-    <text x="1212" y="463" text-anchor="end" font-size="33" letter-spacing="-1">21 ns. 16 million colors. Zero dependencies.</text>
+    <text x="66" y="265" font-size="39" font-weight="500" letter-spacing="-1.3">Python styling with Rust</text>
+    <text x="1212" y="463" text-anchor="end" font-size="33" letter-spacing="-1">18 ns. 16 million colors. Zero dependencies.</text>
   </g>
   <g fill="none" stroke-width="16">
     <path stroke="#f04534" d="M-10 354H311c197 0 197 -93 394 -93H1290"/>

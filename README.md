@@ -1,7 +1,7 @@
 <h1 align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="media/header-dark.png">
-    <img src="media/header.png" width="100%" alt="coloredstrings — Python terminal styling. Rust preview. 21 nanoseconds per saved style on 32 characters on Apple M4. 16 million colors. Zero dependencies.">
+    <img src="media/header.png" width="100%" alt="coloredstrings — Python terminal styling powered by Rust. 18 ns per call with a saved style on 32 ASCII characters on Apple M4. 16 million colors. Zero runtime dependencies.">
   </picture>
 </h1>
 
@@ -61,26 +61,44 @@ print(error("Connection failed"))
 
 ## Benchmarks
 
-🔥 **Fastest of seven libraries in our red text benchmark.** Calling `cs.red(text)` took **31 ns**. Reusing `error = cs.red.bold` took **21 ns** per call.
+🔥 **18 ns per call in Python.** Save `error = cs.red.bold` once and call `error(text)`. On 32 ASCII characters, coloredstrings was the fastest of seven libraries we tested.
 
-![Median time to color text red. coloredstrings leads at 31 ns for 32 characters and 53 ns for 1,024 characters.](media/benchmark.svg)
+![Python benchmark for bold red text. A saved style takes 18.1 ns for 32 characters and 41.5 ns for 1,024.](media/benchmark.svg)
 
 <details>
-<summary>View all timings as a table</summary>
+<summary>Python timings</summary>
 
 | Library | 32 characters | 1,024 characters |
 | --- | ---: | ---: |
-| **coloredstrings** | **31 ns** | **53 ns** |
-| Colorama | 39 ns | 108 ns |
-| Click | 190 ns | 216 ns |
-| termcolor | 193 ns | 235 ns |
-| Blessed | 389 ns | 694 ns |
-| Rich | 764 ns | 801 ns |
-| colored | 1,979 ns | 2,023 ns |
+| **coloredstrings** | **18.1 ns** | **41.5 ns** |
+| Colorama | 26.2 ns | 84.7 ns |
+| Rich | 79.2 ns | 96.4 ns |
+| Click | 239.9 ns | 276.7 ns |
+| termcolor | 254.4 ns | 302.2 ns |
+| Blessed | 383.9 ns | 889.2 ns |
+| colored | 1,084.0 ns | 1,107.8 ns |
 
 </details>
 
-Apple M4 · CPython 3.11.15 · Native build · Median of 11 rounds, excluding imports and terminal I/O · [Run the benchmarks ↗](benchmarks/README.md)
+**Inside the Rust core**, styling 32 bytes of red text took **19.71 ns** with a new `String` and **2.74 ns** with a reusable buffer.
+
+![Rust benchmark for red text. The next fastest approach, cached anstyle, takes 23.29 ns with a new String and 6.43 ns with a reused buffer.](media/benchmark-rust.svg)
+
+<details>
+<summary>Rust timings</summary>
+
+| Crate | New String | Reused buffer |
+| --- | ---: | ---: |
+| **coloredstrings** | **19.71 ns** | **2.74 ns** |
+| anstyle (cached) | 23.29 ns | 6.43 ns |
+| owo-colors | 79.67 ns | 15.47 ns |
+| nu-ansi-term | 98.10 ns | 23.83 ns |
+| anstyle | 101.08 ns | 21.51 ns |
+| colored | 203.50 ns | 117.32 ns |
+
+</details>
+
+Apple M4 · Release builds · Median time per call · No terminal I/O · [Run both benchmarks ↗](benchmarks/README.md)
 
 ## Colors
 
