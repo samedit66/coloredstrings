@@ -44,21 +44,19 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        os: [ubuntu-latest, windows-latest]
         python: ["3.11", "3.12", "3.13", "3.14", "3.15"]
+        # Reuse a single arm64 runner across all Python versions.
+        include:
+          - os: macos-latest
+            python: "3.11-3.15"
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
         with:
           version: "0.14.0"
-          python-version: ${{ matrix.python }}
-      - run: uv sync --frozen --no-install-project
-      - name: Test the standalone universal wheel
-        run: |
-          uv build --no-sources --wheel -o candidates
-          uv pip install --no-index --find-links candidates coloredstrings
-          uv run --no-sync python -c "from coloredstrings import StyleBuilder; assert StyleBuilder.__base__ is object"
-          uv run --no-sync python -X dev -m pytest -q
+          python-version: ${{ runner.os == 'macOS' && '3.11' || matrix.python }}
+      - run: uv build --no-sources --wheel -o candidates
       - name: Build manylinux wheel
         if: runner.os == 'Linux'
         uses: PyO3/maturin-action@v1
@@ -67,23 +65,19 @@ jobs:
           manylinux: "2_28"
           command: build
           args: --release --locked -i python${{ matrix.python }} -o dist
-      - name: Build macOS or Windows wheel
-        if: runner.os != 'Linux'
+      - name: Build and test universal, native and forced Python modes
         shell: bash
         run: |
-          interpreter=$(uv run --no-sync python -c "import sys; print(sys.executable)")
-          uvx maturin@1.17.3 build --release --locked -i "$interpreter" -o dist
-      - name: Test default wheel selection and native rendering
-        run: |
-          uv pip install --reinstall --no-index --find-links candidates --find-links dist coloredstrings
-          uv run --no-sync python -c "from coloredstrings import StyleBuilder; from coloredstrings._native import StyleBase; assert issubclass(StyleBuilder, StyleBase)"
-          uv run --no-sync python -X dev -m pytest -q
-      - name: Test forced fallback with the extension installed
-        env:
-          COLOREDSTRINGS_PURE_PYTHON: "1"
-        run: |
-          uv run --no-sync python -c "from coloredstrings import StyleBuilder; assert StyleBuilder.__base__ is object"
-          uv run --no-sync python -X dev -m pytest -q
+          if [[ "$RUNNER_OS" == macOS ]]; then
+            for version in 3.11 3.12 3.13 3.14 3.15; do
+              echo "::group::CPython $version"
+              uv python install "$version"
+              UV_PYTHON="$version" UV_PROJECT_ENVIRONMENT=".venv-$version" bash scripts/test-wheels.sh
+              echo "::endgroup::"
+            done
+          else
+            bash scripts/test-wheels.sh
+          fi
       - uses: actions/upload-artifact@v4
         with:
           name: wheel-${{ matrix.os }}-${{ matrix.python }}
