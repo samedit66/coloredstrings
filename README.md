@@ -1,7 +1,7 @@
 <h1 align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="media/header-dark.png">
-    <img src="media/header.png" width="100%" alt="coloredstrings — Python terminal styling powered by Rust. 18 ns per call with a saved style on 32 ASCII characters on Apple M4. 16 million colors. Zero runtime dependencies.">
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/samedit66/coloredstrings/main/media/header-dark.png">
+    <img src="https://raw.githubusercontent.com/samedit66/coloredstrings/main/media/header.png" width="100%" alt="coloredstrings — Python terminal styling powered by Rust. 18 ns per call with a saved style on 32 ASCII characters on Apple M4. 16 million colors. Zero runtime dependencies.">
   </picture>
 </h1>
 
@@ -14,7 +14,7 @@
   <a href="https://pypi.org/project/coloredstrings/"><img src="https://img.shields.io/pypi/pyversions/coloredstrings?logo=python&amp;logoColor=white" alt="Python versions"></a>
   <a href="#powered-by-rust"><img src="https://img.shields.io/badge/powered_by-Rust-f46b39?logo=rust" alt="Powered by Rust"></a>
   <a href="https://github.com/samedit66/coloredstrings/actions/workflows/ci-and-publish.yml"><img src="https://github.com/samedit66/coloredstrings/actions/workflows/ci-and-publish.yml/badge.svg" alt="CI"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache_2.0-8064eb" alt="Apache 2.0"></a>
+  <a href="https://github.com/samedit66/coloredstrings/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-Apache_2.0-8064eb" alt="Apache 2.0"></a>
 </p>
 
 <p align="center">
@@ -23,7 +23,7 @@
   <a href="#already-using-another-library">Migration</a> ·
   <a href="#colors">Colors</a> ·
   <a href="#styles">Styles</a> ·
-  <a href="docs/guide.md">Guide</a>
+  <a href="https://github.com/samedit66/coloredstrings/blob/main/docs/guide.md">Guide</a>
 </p>
 
 ```python
@@ -34,7 +34,7 @@ print(cs.white.on.red.bold(" FAIL "), "test_missing_key")
 print(cs.dim(f"  expected {cs.yellow('port')} in server.toml"))
 ```
 
-![Terminal showing a green PASS, a white FAIL on red and a yellow port inside a dim message](media/preview.gif)
+![Terminal showing a green PASS, a white FAIL on red and a yellow port inside a dim message](https://raw.githubusercontent.com/samedit66/coloredstrings/main/media/preview.gif)
 
 - ⚡ **Blazing fast.** Rust-powered rendering took first place in both [benchmarks](#benchmarks).
 - **Typed everywhere.** 100% type completeness, with autocomplete as you chain styles.
@@ -43,7 +43,7 @@ print(cs.dim(f"  expected {cs.yellow('port')} in server.toml"))
 - **Make it yours.** Give your favorite styles names and build a theme with `cs.extend()`.
 - **Terminal aware.** Colors adapt to your terminal and switch off when you pipe output to a file.
 - **Switch in seconds.** [Six familiar styling APIs](#already-using-another-library) come with coloredstrings.
-- **Native Windows support.** [Enable ANSI automatically](docs/guide.md#color-detection) on modern Windows consoles without Colorama or stream wrappers.
+- **Native Windows support.** [Enable ANSI automatically](https://github.com/samedit66/coloredstrings/blob/main/docs/guide.md#color-detection) on modern Windows consoles without Colorama or stream wrappers.
 - **Zero runtime dependencies.** Prebuilt wheels include the Rust core.
 
 ## Quick start
@@ -77,14 +77,14 @@ Preview colors and styles in your terminal.
 uv run python -m coloredstrings
 ```
 
-[Read the guide ↗](docs/guide.md)
+[Read the guide ↗](https://github.com/samedit66/coloredstrings/blob/main/docs/guide.md)
 
 ## Benchmarks
 
 <!-- benchmarks -->
 🔥 **18 ns to turn 32 characters bold red.** With `error = cs.red.bold` saved, Python took **41.8 ns** for 1,024 ASCII characters.
 
-![Bold red text in Python. A saved style takes 18.1 ns for 32 characters and 41.8 ns for 1,024.](media/benchmark.svg)
+![Bold red text in Python. A saved style takes 18.1 ns for 32 characters and 41.8 ns for 1,024.](https://raw.githubusercontent.com/samedit66/coloredstrings/main/media/benchmark.svg)
 
 <details>
 <summary>Python timings</summary>
@@ -103,7 +103,7 @@ uv run python -m coloredstrings
 
 **Rust hits 2.04 ns** with a reusable buffer. Returning a fresh `String` took **17.79 ns** for the same 32 bytes in red.
 
-![Rust benchmark for red text. New String in 17.79 ns, reused buffer in 2.04 ns.](media/benchmark-rust.svg)
+![Rust benchmark for red text. New String in 17.79 ns, reused buffer in 2.04 ns.](https://raw.githubusercontent.com/samedit66/coloredstrings/main/media/benchmark-rust.svg)
 
 <details>
 <summary>Rust timings</summary>
@@ -120,7 +120,7 @@ uv run python -m coloredstrings
 </details>
 <!-- /benchmarks -->
 
-Apple M4 · Release builds · Median time per call · No terminal I/O · [Run both benchmarks ↗](benchmarks/README.md)
+Apple M4 · Release builds · Median time per call · No terminal I/O · [Run both benchmarks ↗](https://github.com/samedit66/coloredstrings/blob/main/benchmarks/README.md)
 
 ## Already using another library?
 
@@ -133,7 +133,7 @@ Apple M4 · Release builds · Median time per call · No terminal I/O · [Run bo
   print(chalk.green.bold("Build succeeded"))
 ```
 
-**27× faster than yachalk** for repeated calls to `chalk.red.bg_blue(text)` with 32 ASCII characters on Apple M4. [See the benchmark ↗](benchmarks/compat.md)
+**27× faster than yachalk** for repeated calls to `chalk.red.bg_blue(text)` with 32 ASCII characters on Apple M4. [See the benchmark ↗](https://github.com/samedit66/coloredstrings/blob/main/benchmarks/compat.md)
 
 | Coming from | Your new import |
 | --- | --- |
@@ -144,7 +144,7 @@ Apple M4 · Release builds · Median time per call · No terminal I/O · [Run bo
 | Blessed | `from coloredstrings.compat.blessed import Terminal` |
 | Rich | `from coloredstrings.compat.rich.console import Console` |
 
-All six experimental adapters ship with the standard install. They cover common styling calls. Check the [migration guide](docs/migration.md) for supported features and differences.
+All six experimental adapters ship with the standard install. They cover common styling calls. Check the [migration guide](https://github.com/samedit66/coloredstrings/blob/main/docs/migration.md) for supported features and differences.
 
 ## Colors
 
@@ -182,10 +182,10 @@ print(theme.success("Deployed"))
 print(theme.error(" Failed "))
 ```
 
-[Logging](docs/guide.md#logging) · [Terminal links](docs/guide.md#terminal-links-and-plain-text) · [Color detection and environment variables](docs/guide.md#color-detection) · [Migration guide](docs/migration.md)
+[Logging](https://github.com/samedit66/coloredstrings/blob/main/docs/guide.md#logging) · [Terminal links](https://github.com/samedit66/coloredstrings/blob/main/docs/guide.md#terminal-links-and-plain-text) · [Color detection and environment variables](https://github.com/samedit66/coloredstrings/blob/main/docs/guide.md#color-detection) · [Migration guide](https://github.com/samedit66/coloredstrings/blob/main/docs/migration.md)
 
 ## Powered by Rust
 
 The Rust build targets CPython 3.11–3.15 on Linux x86-64 and ARM64 (glibc 2.28+), macOS Apple silicon and Windows x86-64. Source installs require a Rust toolchain.
 
-[Build from source](CONTRIBUTING.md#build-from-source) · [Changelog](CHANGELOG.md) · [Apache 2.0 license](LICENSE)
+[Build from source](https://github.com/samedit66/coloredstrings/blob/main/CONTRIBUTING.md#build-from-source) · [Changelog](https://github.com/samedit66/coloredstrings/blob/main/CHANGELOG.md) · [Apache 2.0 license](https://github.com/samedit66/coloredstrings/blob/main/LICENSE)

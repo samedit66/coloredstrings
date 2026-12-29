@@ -86,7 +86,7 @@ def main() -> None:
     block = f"""
 🔥 **{short:.0f} ns to turn 32 characters bold red.** With `error = cs.red.bold` saved, Python took **{long:.1f} ns** for 1,024 ASCII characters.
 
-![Bold red text in Python. A saved style takes {short:.1f} ns for 32 characters and {long:.1f} ns for 1,024.](media/benchmark.svg)
+![Bold red text in Python. A saved style takes {short:.1f} ns for 32 characters and {long:.1f} ns for 1,024.](https://raw.githubusercontent.com/samedit66/coloredstrings/main/media/benchmark.svg)
 
 <details>
 <summary>Python timings</summary>
@@ -97,7 +97,7 @@ def main() -> None:
 
 **Rust hits {reused:.2f} ns** with a reusable buffer. Returning a fresh `String` took **{owned:.2f} ns** for the same 32 bytes in red.
 
-![Rust benchmark for red text. New String in {owned:.2f} ns, reused buffer in {reused:.2f} ns.](media/benchmark-rust.svg)
+![Rust benchmark for red text. New String in {owned:.2f} ns, reused buffer in {reused:.2f} ns.](https://raw.githubusercontent.com/samedit66/coloredstrings/main/media/benchmark-rust.svg)
 
 <details>
 <summary>Rust timings</summary>

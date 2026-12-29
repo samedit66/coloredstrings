@@ -1,6 +1,6 @@
 [project]
 name = "coloredstrings"
-version = "4.0.1"
+version = "5.0.0"
 description = "Fast ANSI terminal styling for Python powered by Rust."
 readme = "README.md"
 authors = [
