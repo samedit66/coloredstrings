@@ -78,3 +78,8 @@ unsound-return = "error"
 unsound-yield = "error"
 unused-ignore-comment = "error"
 unused-type-ignore-comment = "error"
+
+[tool.maturin]
+manifest-path = "native/Cargo.toml"
+python-source = "src"
+module-name = "coloredstrings._native"

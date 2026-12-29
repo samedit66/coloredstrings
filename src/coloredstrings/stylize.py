@@ -1,15 +1,19 @@
-import re
 from collections.abc import Iterable
 from functools import lru_cache
-from typing import NamedTuple
 
-from coloredstrings import ansi_conversions, types
+from ._checking import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from typing import NamedTuple as _Codes
+else:
+    from collections import namedtuple
+
+    _Codes = namedtuple("_Codes", "prefix start end pairs reset")
+
+import coloredstrings.types as types
 
 _ESC = "\x1b["
 _RESET = _ESC + "0m"
-
-
-_RE_NEWLINE = re.compile(r"(\r?\n)")
 
 
 def stylize(
@@ -29,7 +33,9 @@ def stylize(
     )
 
 
-class _StyleCodes(NamedTuple):
+class _StyleCodes(_Codes):
+    if not TYPE_CHECKING:
+        __slots__ = ()
     prefix: str
     start: str
     end: str
@@ -48,7 +54,11 @@ class _StyleCodes(NamedTuple):
                 text = text.replace(_RESET, _RESET + self.start)
 
         if "\n" in text:
-            text = _RE_NEWLINE.sub(lambda m: self.end + m.group(1) + self.start, text)
+            import re
+
+            text = re.sub(
+                r"(\r?\n)", lambda m: self.end + m.group(1) + self.start, text
+            )
         return f"{self.prefix}{text}{self.end}"
 
 
@@ -122,6 +132,8 @@ def code_pair(
     elif isinstance(style, types.Rgb) and mode == types.ColorMode.TRUE_COLOR:
         code = f"{prefix};2;{style.r};{style.g};{style.b}"
     else:
+        from . import ansi_conversions
+
         index = (
             ansi_conversions.rgb_to_ansi_256(style.r, style.g, style.b)
             if isinstance(style, types.Rgb)

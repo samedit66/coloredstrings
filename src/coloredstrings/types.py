@@ -1,12 +1,40 @@
-import dataclasses
 import enum
-from typing import TypeAlias
+
+from ._checking import TYPE_CHECKING
+from ._records import StyleBase as _StyleBase
+
+if TYPE_CHECKING or _StyleBase is object:
+    import dataclasses
+
+    _frozen = dataclasses.dataclass(frozen=True)
+    _Record = object
+else:
+    from ._records import Record as _Record
+    from ._records import frozen as _frozen
 
 
-@dataclasses.dataclass(frozen=True)
-class Ansi16Code:
+from ._mode import ColorMode as ColorMode
+
+
+@_frozen
+class Ansi16Code(_Record):
     start: int
     end: int
+
+    if not TYPE_CHECKING and _StyleBase is not object:
+
+        def __init__(self, start: int, end: int) -> None:
+            object.__setattr__(self, "start", start)
+            object.__setattr__(self, "end", end)
+
+        # Enum checks the values for equality while building its members.
+        def __eq__(self, other: object) -> bool:
+            if type(self) is not type(other):
+                return NotImplemented
+            return (self.start, self.end) == (other.start, other.end)
+
+        def __hash__(self) -> int:
+            return hash((self.start, self.end))
 
 
 class Attribute(enum.Enum):
@@ -79,19 +107,39 @@ def _validate_color_byte(value: int, name: str) -> None:
         raise ValueError(f"{name} must be between 0 and 255, got {value}")
 
 
-@dataclasses.dataclass(frozen=True)
-class Extended256:
+@_frozen
+class Extended256(_Record):
     index: int
+
+    if not TYPE_CHECKING and _StyleBase is not object:
+
+        def __init__(self, index: int) -> None:
+            object.__setattr__(self, "index", index)
+            self.__post_init__()
+
+        def __hash__(self) -> int:
+            return hash((self.index,))
 
     def __post_init__(self) -> None:
         _validate_color_byte(self.index, "Palette index")
 
 
-@dataclasses.dataclass(frozen=True)
-class Rgb:
+@_frozen
+class Rgb(_Record):
     r: int
     g: int
     b: int
+
+    if not TYPE_CHECKING and _StyleBase is not object:
+
+        def __init__(self, r: int, g: int, b: int) -> None:
+            object.__setattr__(self, "r", r)
+            object.__setattr__(self, "g", g)
+            object.__setattr__(self, "b", b)
+            self.__post_init__()
+
+        def __hash__(self) -> int:
+            return hash((self.r, self.g, self.b))
 
     def __post_init__(self) -> None:
         _validate_color_byte(self.r, "Red component")
@@ -99,17 +147,16 @@ class Rgb:
         _validate_color_byte(self.b, "Blue component")
 
 
-Color: TypeAlias = Ansi16Color | Extended256 | Rgb
+Color = Ansi16Color | Extended256 | Rgb
 
 
-class ColorMode(enum.IntEnum):
-    NO_COLOR = 0
-    ANSI_16 = 1
-    EXTENDED_256 = 2
-    TRUE_COLOR = 3
-
-
-@dataclasses.dataclass(frozen=True)
-class CodePair:
+@_frozen
+class CodePair(_Record):
     start: str
     end: str
+
+    if not TYPE_CHECKING and _StyleBase is not object:
+
+        def __init__(self, start: str, end: str) -> None:
+            object.__setattr__(self, "start", start)
+            object.__setattr__(self, "end", end)

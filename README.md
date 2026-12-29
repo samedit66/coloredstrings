@@ -8,6 +8,8 @@
 [![Code style: Ruff](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ruff/main/assets/badge/v2.json)](https://github.com/astral-sh/ruff)
 [![Checked with ty](https://img.shields.io/badge/checked%20with-ty-6340ac)](https://docs.astral.sh/ty/)
 
+**The fastest of seven Python styling libraries in our [red text benchmark](#performance).** Just 31 ns to color a 32-character string on Apple M4.
+
 `cs.white.on.red(" FAIL ")` reads about the way it looks. Give that style a name and you can use it anywhere your Python program builds a string.
 
 ```python
@@ -48,6 +50,30 @@ python -m coloredstrings
 ```
 
 The sampler shows what your terminal theme does with `bright_black` and whether it draws a double underline. Requires Python 3.11 or later.
+
+### Native speed by default
+
+Starting with the next release after 4.0.1, the standard install includes a Rust renderer on supported CPython builds. No extra package or compiler is needed. The wheel targets are CPython 3.11–3.15 on Linux x86-64 (glibc 2.28+), Windows x86-64 and macOS on Apple silicon. Other platforms use the universal Python wheel. Building from the source distribution also gives you the Python implementation.
+
+Both renderers expose the same API. If the extension cannot load, coloredstrings falls back to Python. To force Python, set `COLOREDSTRINGS_PURE_PYTHON=1` before importing coloredstrings.
+
+## Performance
+
+Median nanoseconds to wrap an ASCII string in red, excluding terminal I/O. Lower is faster.
+
+| Library | 32 characters | 1,024 characters |
+| --- | ---: | ---: |
+| **coloredstrings (Rust)** | **31** | **53** |
+| Colorama | 39 | 108 |
+| Click | 190 | 216 |
+| termcolor | 193 | 235 |
+| Blessed | 389 | 694 |
+| Rich | 764 | 801 |
+| colored | 1,979 | 2,023 |
+
+Measured over 11 randomized rounds on Apple M4, macOS arm64, CPython 3.11.15. The test compares `cs.red(text)` with each library's equivalent, including concatenation with Colorama constants. Results vary by machine and workload. For example, wrapping an existing ANSI string took 25 ns with Colorama and 93 ns with coloredstrings, which also restores the outer style after a reset.
+
+[Reproduce the benchmark](https://github.com/samedit66/coloredstrings/tree/main/benchmarks) or [build the native wheel locally](https://github.com/samedit66/coloredstrings/tree/main/native).
 
 ## Working with styles
 
