@@ -2,7 +2,7 @@ name: ci
 
 on:
   push:
-    branches: [main, "build/**"]
+    branches: [main, "build/**", "experiment/rust-core"]
     tags: ["v*"]
   pull_request:
     branches: [main]
@@ -17,7 +17,7 @@ concurrency:
 
 jobs:
   portable:
-    name: Universal wheel and source distribution
+    name: Static checks and source distribution
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7.0.1
@@ -33,7 +33,10 @@ jobs:
       - run: uv run --frozen pyright tests/typing/check_public_api.py
       - run: cargo fmt --manifest-path native/Cargo.toml --check
       - run: cargo clippy --manifest-path native/Cargo.toml --locked -- -D warnings
-      - run: uv build --no-sources
+      - run: cargo fmt --manifest-path native/core/Cargo.toml --check
+      - run: cargo clippy --manifest-path native/core/Cargo.toml --all-targets --locked -- -D warnings
+      - run: cargo test --manifest-path native/core/Cargo.toml --locked
+      - run: uv build --no-sources --sdist
       - uses: actions/upload-artifact@v7.0.2
         with:
           name: portable
@@ -46,7 +49,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest]
+        os: [ubuntu-latest, ubuntu-24.04-arm, windows-latest]
         python: ["3.11", "3.12", "3.13", "3.14", "3.15"]
         # Reuse a single arm64 runner across all Python versions.
         include:
@@ -58,7 +61,6 @@ jobs:
         with:
           version: "0.14.0"
           python-version: ${{ runner.os == 'macOS' && '3.11' || matrix.python }}
-      - run: uv build --no-sources --wheel -o candidates
       - name: Build manylinux wheel
         if: runner.os == 'Linux'
         uses: PyO3/maturin-action@v1.51.0
@@ -67,7 +69,7 @@ jobs:
           manylinux: "2_28"
           command: build
           args: --release --locked -i python${{ matrix.python }} -o dist
-      - name: Build and test universal, native and forced Python modes
+      - name: Test installed native wheels
         shell: bash
         run: |
           if [[ "$RUNNER_OS" == macOS ]]; then
@@ -117,7 +119,6 @@ jobs:
           merge-multiple: true
       - name: Match release tag to package version
         run: |
-          test -f "dist/coloredstrings-${GITHUB_REF_NAME#v}-py3-none-any.whl"
           test -f "dist/coloredstrings-${GITHUB_REF_NAME#v}.tar.gz"
       - name: Publish to PyPI
         env:

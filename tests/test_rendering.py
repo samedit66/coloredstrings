@@ -1,7 +1,3 @@
-import inspect
-import pickle
-from dataclasses import replace
-
 import pytest
 
 from coloredstrings import ColorMode, StyleBuilder
@@ -39,15 +35,13 @@ def test_rendering_matches_python(mode: ColorMode) -> None:
         )
 
 
-def test_style_round_trip_after_use() -> None:
+def test_repeated_calls_do_not_mutate_mode() -> None:
     style = StyleBuilder(mode=ColorMode.TRUE_COLOR).red.bold
     expected = style("x")
-    restored = pickle.loads(pickle.dumps(style))
-    assert restored == style
-    assert restored("x") == expected
-    assert replace(style, mode=ColorMode.NO_COLOR)("x") == "x"
-    assert list(inspect.signature(style).parameters) == ["args", "sep", "mode"]
-    assert "mode" in inspect.signature(StyleBuilder).parameters
+    assert style.color_mode(ColorMode.NO_COLOR)("x") == "x"
+    assert style("x") == expected
+    with pytest.raises(AttributeError):
+        setattr(style, "mode", ColorMode.NO_COLOR)
 
 
 def test_nested_reopens_in_order_without_python_rendering(
@@ -85,18 +79,6 @@ def test_dynamic_colors_keep_context_and_validate_cached_values() -> None:
     assert base.color256(1)("x") == "\x1b[38;5;1mx\x1b[39m"
     with pytest.raises(TypeError):
         base.color256(True)
-
-
-def test_derived_style_preserves_subclass_fields() -> None:
-    from dataclasses import dataclass
-
-    @dataclass(frozen=True)
-    class CustomStyle(StyleBuilder):
-        label: str = ""
-
-    styled = CustomStyle(label="test").on.bold.rgb(1, 2, 3)
-    assert isinstance(styled, CustomStyle)
-    assert styled.label == "test"
 
 
 @pytest.mark.parametrize("unit", ["a", "é", "я", "🙂", "\udfff", "\0"])
@@ -162,15 +144,12 @@ def test_control_bytes_at_block_boundaries(length: int) -> None:
             assert style(value) == style._call_python(value)
 
 
-def test_transition_cache_preserves_property_and_parent() -> None:
-    red = StyleBuilder.red
-    assert isinstance(red, property)
+def test_transition_cache_tracks_parent() -> None:
     enabled = StyleBuilder(mode=ColorMode.ANSI_16)
     disabled = enabled.color_mode(ColorMode.NO_COLOR)
     for parent in (enabled, disabled, enabled):
         child = parent.red
         assert parent.red is child
-        assert red.__get__(parent) is child
         assert child.mode == parent.mode
         assert child("x") == child._call_python("x")
     assert enabled.red.link("https://example.com").bold.url == "https://example.com"
@@ -223,13 +202,12 @@ import os
 import sys
 import pickle
 os.environ["FORCE_COLOR"] = "1"
-os.environ["COLOREDSTRINGS_PURE_PYTHON"] = "1"
 import coloredstrings as cs
 assert "coloredstrings.style_builder" not in sys.modules
 os.environ["FORCE_COLOR"] = "0"
-os.environ.pop("COLOREDSTRINGS_PURE_PYTHON")
 from coloredstrings import *
-assert StyleBuilder.__base__ is object
+from coloredstrings._native import StyleBase
+assert isinstance(style, StyleBase)
 assert style.mode == ColorMode.ANSI_16
 assert StyleBuilder().mode == ColorMode.NO_COLOR
 assert cs.red is red and grey is gray is bright_black
@@ -275,8 +253,7 @@ def test_single_style_restore_word_boundaries(padding: int) -> None:
 
 
 @pytest.mark.skipif(StyleBuilder.__base__ is object, reason="native extension required")
-@pytest.mark.parametrize("operation", ["repr", "replace", "freeze", "subclass"])
-def test_cold_native_render_and_deferred_dataclass(operation: str) -> None:
+def test_no_typing_or_dataclasses_on_render_path() -> None:
     import subprocess
     import sys
 
@@ -285,102 +262,167 @@ def test_cold_native_render_and_deferred_dataclass(operation: str) -> None:
             sys.executable,
             "-c",
             r"""
-import os
 import sys
-os.environ["FORCE_COLOR"] = "1"
 before = set(sys.modules)
 import coloredstrings as cs
-style = cs.red.bold
-assert style("hello") == "\x1b[31m\x1b[1mhello\x1b[22m\x1b[39m"
-assert cs.red.link("https://example.com")("x")
-assert cs.style.extend(warn=style).warn("x") == style("x")
-assert not (set(sys.modules) - before) & {"dataclasses", "typing"}
-assert cs.style.rgb(1, 2, 3).underline("x")
-assert "typing" in sys.modules
-assert "dataclasses" not in set(sys.modules) - before
-import dataclasses
-operation = sys.argv[1]
-if operation == "freeze":
-    try:
-        style.url = "bad"
-    except dataclasses.FrozenInstanceError:
-        pass
-    else:
-        raise AssertionError("style was mutable")
-elif operation == "repr":
-    assert repr(style).startswith("StyleBuilder(")
-elif operation == "subclass":
-    @dataclasses.dataclass(frozen=True)
-    class Child(cs.StyleBuilder):
-        field: int = 0
-    assert Child(field=4).green.field == 4
-else:
-    assert dataclasses.replace(style, url="x").url == "x"
-assert dataclasses.is_dataclass(style)
-assert dataclasses.is_dataclass(cs.types.Ansi16Code)
-assert dataclasses.fields(style)[-1].name == "url"
-assert cs.StyleBuilder().extensions is not cs.StyleBuilder().extensions
-assert style == cs.style.red.bold
-import typing
-assert len(typing.get_overloads(cs.rgb)) == 2
-assert len(typing.get_overloads(cs.StyleBuilder.rgb)) == 2
-assert typing.get_type_hints(cs.StyleBuilder.for_stream)["stream"] is typing.TextIO
-assert typing.get_type_hints(cs.color_support.detect_color_support)["stream"] == typing.TextIO | None
-assert style("hello") == "\x1b[31m\x1b[1mhello\x1b[22m\x1b[39m"
-""",
-            operation,
-        ],
-        check=True,
-    )
-
-
-@pytest.mark.parametrize("lookup", ["cs.rgb", "cs.style.rgb", "cs.StyleBuilder.rgb"])
-def test_first_rgb_lookup_registers_overloads(lookup: str) -> None:
-    import subprocess
-    import sys
-
-    subprocess.run(
-        [
-            sys.executable,
-            "-c",
-            f"""
-import sys
-import coloredstrings as cs
-saved = {lookup}
-assert "typing" in sys.modules
-assert type(saved.__module__) is str
-assert saved.__module__ == "coloredstrings.style_builder"
-from typing import clear_overloads, get_overloads
-declarations = get_overloads(saved)
-assert len(declarations) == 2, declarations
-assert get_overloads(cs.rgb) == declarations
+style = cs.color_mode(cs.ColorMode.TRUE_COLOR)
+assert style.red.bold("hello") == "\x1b[31m\x1b[1mhello\x1b[22m\x1b[39m"
+assert style.red.link("https://example.com")("x")
+assert style.extend(warn=style.red).warn("x") == style.red("x")
 assert cs.rgb is cs.rgb
-assert cs.style.rgb.__func__ is cs.StyleBuilder.rgb
-import pickle
-assert pickle.loads(pickle.dumps(cs.StyleBuilder.rgb)) is cs.StyleBuilder.rgb
-clear_overloads()
-assert cs.rgb(5, 6, 7)("foo")
-assert get_overloads(saved) == []
+assert style.rgb(1, 2, 3).underline("x")
+assert style.coral("x") == style.rgb("#ff7f50")("x")
+assert not (set(sys.modules) - before) & {"dataclasses", "typing"}
 """,
         ],
         check=True,
     )
 
 
-def test_clear_overloads_before_first_rgb_introspection() -> None:
-    import subprocess
-    import sys
+def test_transition_preserves_incremental_attribute_order() -> None:
+    from coloredstrings.types import Attribute
 
-    subprocess.run(
-        [
-            sys.executable,
-            "-c",
-            """
-from coloredstrings import rgb
-from typing import clear_overloads, get_overloads
-clear_overloads()
-assert get_overloads(rgb) == []
-""",
-        ],
-        check=True,
+    style = StyleBuilder(mode=ColorMode.ANSI_16)
+    attrs: frozenset[Attribute] = frozenset()
+    for attr in Attribute:
+        attrs = attrs.union((attr,))
+        style = getattr(style, attr.name.lower())
+        assert tuple(style.attrs) == tuple(attrs)
+        assert style("x") == StyleBuilder(mode=style.mode, attrs=attrs)("x")
+
+
+def test_rgb_channels_are_immutable() -> None:
+    style = StyleBuilder(mode=ColorMode.TRUE_COLOR).rgb(10, 20, 30)
+    assert style("x") == "\x1b[38;2;10;20;30mx\x1b[39m"
+    with pytest.raises(AttributeError):
+        setattr(style.fg, "r", 42)
+    assert style("x") == "\x1b[38;2;10;20;30mx\x1b[39m"
+
+
+def test_disabled_native_fast_path(monkeypatch: pytest.MonkeyPatch) -> None:
+    def fail(*args: object, **kwargs: object) -> str:
+        raise AssertionError("disabled style invoked the Python renderer")
+
+    base = StyleBuilder(mode=ColorMode.NO_COLOR)
+    monkeypatch.setattr(StyleBuilder, "_call_python", fail)
+    for style in (base.red.bold, base.link("url")):
+        for text in ("", "x", "🌈\r\n\x1b[0m", "\udfff"):
+            assert style(text) == text
+            assert style.visible(text) == ""
+
+
+def test_style_descriptor_cannot_be_shadowed() -> None:
+    style = StyleBuilder(mode=ColorMode.ANSI_16)
+    with pytest.raises(AttributeError):
+        setattr(style, "red", style.green)
+
+
+def test_all_two_digit_closures_and_partial_escapes() -> None:
+    base = StyleBuilder(mode=ColorMode.TRUE_COLOR)
+    style = base.red.bold.dim.italic.underline.on.yellow
+    for i in range(100):
+        for suffix in ("m", "", "\r\n", ";0m", "m\x1b[0m"):
+            text = f"🌈\x1b[{i:02}{suffix}Привет\r\n"
+            assert style(text) == style._call_python(text)
+
+
+def test_native_compilation_including_overrides(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from coloredstrings import stylize
+
+    style = (
+        StyleBuilder(mode=ColorMode.TRUE_COLOR)
+        .rgb(10, 20, 30)
+        .on.color256(196)
+        .bold.dim
     )
+    values = ("a", "🌈\r\n\x1b[0m\x1b[22mb", "a\x1b[39mb")
+    expected = {
+        (mode, text): style._call_python(text, mode=mode)
+        for mode in ColorMode
+        for text in values
+    }
+
+    def fail(*args: object, **kwargs: object) -> str:
+        raise AssertionError("style used Python ANSI compilation")
+
+    monkeypatch.setattr(stylize, "_compile", fail)
+    monkeypatch.setattr(StyleBuilder, "_call_python", fail)
+    for mode in [*ColorMode, *reversed(list(ColorMode))]:
+        for text in values:
+            assert style(text, mode=mode) == expected[mode, text]
+            assert style(text) == expected[ColorMode.TRUE_COLOR, text]
+            assert style(text, "", sep="", mode=mode) == expected[mode, text]
+
+
+def test_short_blocks_preserve_controls_and_unicode() -> None:
+    base = StyleBuilder(mode=ColorMode.TRUE_COLOR)
+    for style in (
+        base,
+        base.red,
+        base.red.bold,
+        base.on.rgb(254, 142, 38).underline,
+        base.link("x"),
+        base.reset.dim,
+    ):
+        for length in range(1, 67):
+            for unit in ("x", "é", "я", "🌈"):
+                text = unit * length
+                assert style(text) == style._call_python(text)
+            for pos in range(length):
+                for marker in ("\n", "\x1b", "\x00"):
+                    text = "x" * pos + marker + "x" * (length - pos - 1)
+                    assert style(text) == style._call_python(text)
+
+
+def test_native_rgb_keys_and_cache_lifetime() -> None:
+    base = StyleBuilder(mode=ColorMode.TRUE_COLOR)
+    first = base.rgb(1, 2, 3)
+    assert base.rgb((1, 2, 3)) is first
+    assert base.rgb(color=1, g=2, b=3) is first
+    assert base.color256(1)("x") != first("x")
+    assert base.rgb("CORAL")("x") == base.rgb(" #FF7F50 ")("x")
+    assert base.on.rgb("coral")("x") == base.on.rgb(255, 127, 80)("x")
+    assert base.extend(info="coral").info("x") == base.rgb("coral")("x")
+    assert base.link("url").rgb(1, 2, 3).url == "url"
+    assert first.rgb(4, 5, 6) is not first.rgb(4, 5, 6)
+
+
+def test_repeated_attribute_union_preserves_order() -> None:
+    from coloredstrings.types import Attribute
+
+    attrs: frozenset[Attribute] = frozenset()
+    style = StyleBuilder(mode=ColorMode.ANSI_16)
+    for attr in [*Attribute, *Attribute]:
+        style = getattr(style, attr.name.lower())
+        attrs = attrs.union((attr,))
+        assert tuple(style.attrs) == tuple(attrs)
+        assert style("before\x1b[22mafter") == style._call_python("before\x1b[22mafter")
+
+
+def test_long_blocks_and_nested_line_boundaries() -> None:
+    base = StyleBuilder(mode=ColorMode.TRUE_COLOR)
+    for style in (
+        base.red,
+        base.red.bold,
+        base.reset.dim,
+        base.on.rgb(9, 20, 200).italic,
+    ):
+        for length in (65, 255, 256, 257, 1023, 1024, 1025, 4095, 4096, 4097):
+            for unit in ("x", "é", "я", "🌈"):
+                text = unit * length
+                assert style(text) == style._call_python(text)
+            for pos in (0, 15, 16, 63, 64, length // 2, length - 1):
+                for marker in ("\n", "\r\n", "\x1b[0m", "\x1b[39m", "\x1b[22m"):
+                    text = "a" * pos + marker + "b" * (length - pos - 1)
+                    assert style(text) == style._call_python(text)
+
+
+def test_nested_scan_handles_every_byte_alignment() -> None:
+    style = StyleBuilder(mode=ColorMode.TRUE_COLOR).red.bold
+    for offset in range(8):
+        for tail in ("\x1b", "\x1b[", "\x1b[0", "\x1b[22", "\r", "\n"):
+            line = "x" * offset + "\x1b[34méя🌈\x1b[39m\r\n\x00\x1c\x1b[0m\n"
+            text = line * 24 + tail
+            assert style(text) == style._call_python(text)

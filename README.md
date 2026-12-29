@@ -37,7 +37,7 @@ print(cs.dim(f"  expected {cs.yellow('port')} in server.toml"))
 - **Chain styles.** Pick a color, add a background with `.on`, then make it bold.
 - **Nest freely.** The outer style picks up where the inner one ends.
 - **Keep your logs clean.** Get ANSI colors in the terminal and plain text in redirected output.
-- **Install once.** Rust on supported platforms, pure Python everywhere else. No compiler required.
+- **Install once.** Prebuilt wheels include the Rust core. No runtime packages required.
 
 ## Quick start
 
@@ -124,15 +124,6 @@ print(theme.error(" Failed "))
 
 ## Powered by Rust
 
-The upcoming release bundles the Rust renderer with the standard install on CPython 3.11–3.15. Both renderers use the same Python API.
-
-| Platform | Default renderer |
-| --- | --- |
-| Linux x86-64 (glibc 2.28+) | Rust |
-| macOS on Apple silicon | Rust |
-| Windows x86-64 | Rust |
-| Other platforms and source installs | Python |
-
-If the extension cannot load, coloredstrings falls back to Python automatically. Set `COLOREDSTRINGS_PURE_PYTHON=1` before import to force Python.
+This experimental branch requires the Rust extension. The wheel matrix targets CPython 3.11–3.15 on Linux x86-64 and ARM64 (glibc 2.28+), macOS Apple silicon and Windows x86-64. Source installs require a Rust toolchain.
 
 [Build from source](native/README.md) · [Changelog](CHANGELOG.md) · [Apache 2.0 license](LICENSE)

@@ -1,15 +1,6 @@
 from collections.abc import Iterable
 from functools import lru_cache
 
-from ._checking import TYPE_CHECKING
-
-if TYPE_CHECKING:
-    from typing import NamedTuple as _Codes
-else:
-    from collections import namedtuple
-
-    _Codes = namedtuple("_Codes", "prefix start end pairs reset")
-
 import coloredstrings.types as types
 
 _ESC = "\x1b["
@@ -33,9 +24,23 @@ def stylize(
     )
 
 
-class _StyleCodes(_Codes):
-    if not TYPE_CHECKING:
-        __slots__ = ()
+class _StyleCodes:
+    __slots__ = ("prefix", "start", "end", "pairs", "reset")
+
+    def __init__(
+        self,
+        prefix: str,
+        start: str,
+        end: str,
+        pairs: tuple[types.CodePair, ...],
+        reset: bool,
+    ) -> None:
+        self.prefix = prefix
+        self.start = start
+        self.end = end
+        self.pairs = pairs
+        self.reset = reset
+
     prefix: str
     start: str
     end: str

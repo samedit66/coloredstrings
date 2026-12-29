@@ -15,3 +15,5 @@ wheels/
 
 /.venv-*/
 /candidates/
+/src/coloredstrings/_native*.so
+/src/coloredstrings/_native*.pyd

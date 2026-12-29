@@ -2,7 +2,7 @@
 name = "coloredstrings-native"
 version = "0.1.0"
 edition = "2021"
-description = "Optional Rust renderer for coloredstrings on CPython"
+description = "Rust styling core for coloredstrings on CPython"
 repository = "https://github.com/samedit66/coloredstrings"
 license = "Apache-2.0"
 publish = false
@@ -12,6 +12,7 @@ name = "_native"
 crate-type = ["cdylib"]
 
 [dependencies]
+coloredstrings-core = { path = "core" }
 pyo3 = "0.30.1"
 
 [build-dependencies]

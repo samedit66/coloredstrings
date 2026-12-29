@@ -2,8 +2,6 @@
 The tests below are a direct port of the tests found in https://github.com/bluenote10/yachalk/blob/master/tests/test_chalk.py.
 """
 
-from dataclasses import replace
-
 import pytest
 
 from coloredstrings import ColorMode, StyleBuilder
@@ -257,7 +255,13 @@ def test_registered_styles_merge_metadata_and_extension_precedence(
     assert merged.mode == style.mode
     assert merged.attrs == expected.attrs
     # Independent attributes have no promised byte order; compare the same ordering.
-    expected = replace(expected, attrs=merged.attrs)
+    expected = StyleBuilder(
+        fg=expected.fg,
+        attrs=merged.attrs,
+        mode=style.mode,
+        url=expected.url,
+        only_visible_if_colors_enabled=True,
+    )
     assert merged("x") == expected("x")
     assert merged.shared("x") == expected.rgb("lime")("x")
     assert merged.nested("x") == expected.rgb("blue")("x")

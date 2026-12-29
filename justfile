@@ -7,6 +7,7 @@ format:
     uv run --frozen ruff check --fix .
     uv run --frozen ruff format .
     cargo fmt --manifest-path native/Cargo.toml
+    cargo fmt --manifest-path native/core/Cargo.toml
 
 # Check the code, public types and tests.
 check:
@@ -18,10 +19,13 @@ check:
     uv run --frozen pyright --verifytypes coloredstrings
     cargo fmt --manifest-path native/Cargo.toml --check
     cargo clippy --manifest-path native/Cargo.toml --locked -- -D warnings
+    cargo fmt --manifest-path native/core/Cargo.toml --check
+    cargo clippy --manifest-path native/core/Cargo.toml --locked --all-targets -- -D warnings
     just test
 
 [positional-arguments]
 test *args:
+    cargo test --manifest-path native/core/Cargo.toml --locked
     uv run --frozen pytest -q "$@"
 
 hooks:

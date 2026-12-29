@@ -5,13 +5,18 @@ from email.parser import BytesParser
 from pathlib import Path
 from zipfile import ZipFile
 
-PLATFORMS = ("macosx_11_0_arm64", "manylinux_2_28_x86_64", "win_amd64")
+PLATFORMS = (
+    "macosx_11_0_arm64",
+    "manylinux_2_28_x86_64",
+    "manylinux_2_28_aarch64",
+    "win_amd64",
+)
 
 
 def check_dist(dist: Path, platforms: tuple[str, ...] = PLATFORMS) -> None:
     project = tomllib.loads(Path("pyproject.toml").read_text())["project"]
     prefix = f"{project['name']}-{project['version']}"
-    expected = {f"{prefix}.tar.gz", f"{prefix}-py3-none-any.whl"}
+    expected = {f"{prefix}.tar.gz"}
     expected.update(
         f"{prefix}-cp3{minor}-cp3{minor}-{platform}.whl"
         for minor in range(11, 16)
@@ -38,7 +43,7 @@ def check_dist(dist: Path, platforms: tuple[str, ...] = PLATFORMS) -> None:
                 and name.endswith((".so", ".pyd"))
                 for name in wheel.namelist()
             )
-            if native == path.name.endswith("-none-any.whl"):
+            if not native:
                 raise ValueError(f"{path}: native extension does not match wheel tag")
 
 

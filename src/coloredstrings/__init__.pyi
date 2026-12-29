@@ -7,7 +7,7 @@ from . import style_builder as style_builder
 from . import stylize as stylize
 from . import types as types
 from . import utils as utils
-from ._mode import ColorMode as ColorMode
+from .color_support import ColorMode as ColorMode
 from .style_builder import (
     RgbTuple,
     StyleExtension,
@@ -21,7 +21,6 @@ from .utils import strip_ansi as strip_ansi
 
 __all__: list[str]
 _DEFAULT_MODE: ColorMode
-_PURE_PYTHON: bool
 
 style: StyleBuilder
 

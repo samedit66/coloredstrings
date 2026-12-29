@@ -3,9 +3,14 @@
 version = 4
 
 [[package]]
+name = "coloredstrings-core"
+version = "0.1.0"
+
+[[package]]
 name = "coloredstrings-native"
 version = "0.1.0"
 dependencies = [
+ "coloredstrings-core",
  "pyo3",
  "pyo3-build-config",
 ]

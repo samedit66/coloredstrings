@@ -65,3 +65,7 @@ def test_strip_ansi_removes_link_and_preserves_caption():
     style = StyleBuilder(mode=ColorMode.ANSI_16)
     caption = style.red.link("https://example.org")("docs")
     assert utils.strip_ansi(f"See {caption} now") == "See docs now"
+
+
+def test_strip_preserves_surrogates_around_osc_and_csi() -> None:
+    assert utils.strip_ansi("\ud800\x1b]8;;url\x1b\\x\x9b39m\udfff") == "\ud800x\udfff"

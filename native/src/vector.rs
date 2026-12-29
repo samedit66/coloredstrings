@@ -35,7 +35,7 @@ pub(super) unsafe extern "C" fn call(
                 }
             }
         }
-        let fallback = style.getattr(pyo3::intern!(py, "_call_python"))?;
+        let fallback = style.getattr(pyo3::intern!(py, "_render_args"))?;
         Ok(unsafe { ffi::PyObject_Vectorcall(fallback.as_ptr(), args, nargs, names) })
     });
     let err = match result {

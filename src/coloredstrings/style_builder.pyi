@@ -1,5 +1,4 @@
 from collections.abc import Mapping
-from dataclasses import dataclass, field
 from typing import Literal, Self, TextIO, TypeAlias, overload
 
 from . import types
@@ -160,19 +159,36 @@ _NamedColor: TypeAlias = Literal[
 ]
 # END generated colors
 
-@dataclass(frozen=True)
 class StyleBuilder:
     """Reusable terminal style. Call it to return a styled string."""
 
-    fg: types.Color | None = None
-    bg: types.Color | None = None
-    attrs: frozenset[types.Attribute] = field(default_factory=frozenset)
-    next_color_for_bg: bool = False
-    mode: types.ColorMode = ...
-    only_visible_if_colors_enabled: bool = False
-    extensions: dict[str, StyleExtension] = field(default_factory=dict)
-    url: str | None = None
-
+    def __init__(
+        self,
+        fg: types.Color | None = ...,
+        bg: types.Color | None = ...,
+        attrs: frozenset[types.Attribute] = ...,
+        next_color_for_bg: bool = ...,
+        mode: types.ColorMode = ...,
+        only_visible_if_colors_enabled: bool = ...,
+        extensions: dict[str, StyleExtension] = ...,
+        url: str | None = ...,
+    ) -> None: ...
+    @property
+    def fg(self) -> types.Color | None: ...
+    @property
+    def bg(self) -> types.Color | None: ...
+    @property
+    def attrs(self) -> frozenset[types.Attribute]: ...
+    @property
+    def next_color_for_bg(self) -> bool: ...
+    @property
+    def mode(self) -> types.ColorMode: ...
+    @property
+    def only_visible_if_colors_enabled(self) -> bool: ...
+    @property
+    def extensions(self) -> dict[str, StyleExtension]: ...
+    @property
+    def url(self) -> str | None: ...
     @classmethod
     def for_stream(cls, stream: TextIO) -> Self:
         """Detect the color mode for this stream."""

@@ -1,12 +1,9 @@
 """Synchronize static completions with the runtime palette without importing it at startup."""
 
 import argparse
-import os
 import subprocess
 from pathlib import Path
 from textwrap import indent
-
-os.environ["COLOREDSTRINGS_PURE_PYTHON"] = "1"
 
 import coloredstrings as cs
 from coloredstrings.types import Ansi16Color, Attribute

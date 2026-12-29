@@ -51,11 +51,20 @@ impl Plain {
                     #[cfg(Py_3_14)]
                     let ascii =
                         std::slice::from_raw_parts(ffi::PyUnicode_1BYTE_DATA(ptr), n).is_ascii();
-                    if ascii && self.after == 5 && n >= 16 {
-                        let bytes = std::slice::from_raw_parts(ffi::PyUnicode_1BYTE_DATA(ptr), n);
-                        if *bytes[..16].iter().min().unwrap() <= 27 && self.single_sgr() {
-                            return self.nested(text.py(), bytes);
+                    let bytes = std::slice::from_raw_parts(ffi::PyUnicode_1BYTE_DATA(ptr), n);
+                    match n {
+                        16..=32 => return self.short::<16, false>(text.py(), bytes, ascii),
+                        33..=64 => return self.short::<16, true>(text.py(), bytes, ascii),
+                        65.. if ascii && bytes[0] <= 27 => {
+                            return if self.single_sgr() {
+                                self.nested(text.py(), bytes)
+                            } else {
+                                Ok(None)
+                            };
                         }
+                        8..=15 => return self.short::<8, false>(text.py(), bytes, ascii),
+                        4..=7 => return self.short::<4, false>(text.py(), bytes, ascii),
+                        _ => (),
                     }
                     self.copy::<u8, 16>(text, n, if ascii { 127 } else { 255 })
                 }
@@ -63,6 +72,68 @@ impl Plain {
                 4 => self.copy::<u32, 4>(text, n, 0x10ffff),
                 _ => Ok(None),
             }
+        }
+    }
+
+    // Two or four possibly overlapping blocks cover N..=4*N bytes
+    // without overreads. LLVM can vectorize the pairwise minima.
+    #[inline]
+    fn short<'py, const N: usize, const FOUR: bool>(
+        &self,
+        py: Python<'py>,
+        src: &[u8],
+        ascii: bool,
+    ) -> PyResult<Option<Bound<'py, PyAny>>> {
+        debug_assert!(src.len() >= N && src.len() <= 4 * N && N <= CAPACITY);
+        debug_assert_eq!(FOUR, src.len() > 2 * N);
+        let first = src.first_chunk::<N>().unwrap();
+        let last = src.last_chunk::<N>().unwrap();
+        let mut low = [0u8; N];
+        for i in 0..N {
+            low[i] = first[i].min(last[i]);
+        }
+        if FOUR {
+            for i in 0..N {
+                low[i] = low[i].min(src[N + i].min(src[src.len() - 2 * N + i]));
+            }
+        }
+        if low.into_iter().min().unwrap() <= 27 {
+            if ascii && self.single_sgr() {
+                return self.nested(py, src);
+            }
+            return Ok(None);
+        }
+        let len = self.before + src.len() + self.after;
+        // SAFETY: the source is a canonical CPython 1-byte string and all
+        // codes are ASCII. All block stores are within the fresh payload.
+        unsafe {
+            let out = Bound::from_owned_ptr_or_err(
+                py,
+                ffi::PyUnicode_New(len as isize, if ascii { 127 } else { 255 }),
+            )?;
+            let dst = ffi::PyUnicode_1BYTE_DATA(out.as_ptr());
+            let body = dst.add(self.before);
+            // The body has room for a full block. Its first store replaces
+            // any padding copied past the end of a short prefix.
+            if self.before <= N {
+                std::ptr::copy_nonoverlapping(self.prefix.as_ptr(), dst, N);
+            } else {
+                std::ptr::copy_nonoverlapping(self.prefix.as_ptr(), dst, self.before);
+            }
+            body.cast::<[u8; N]>().write(*first);
+            if FOUR {
+                std::ptr::copy_nonoverlapping(src.as_ptr().add(N), body.add(N), N);
+                let j = src.len() - 2 * N;
+                std::ptr::copy_nonoverlapping(src.as_ptr().add(j), body.add(j), N);
+            }
+            body.add(src.len() - N).cast::<[u8; N]>().write(*last);
+            let end = body.add(src.len());
+            match self.after {
+                5 => std::ptr::copy_nonoverlapping(self.suffix.as_ptr(), end, 5),
+                10 => std::ptr::copy_nonoverlapping(self.suffix.as_ptr(), end, 10),
+                n => std::ptr::copy_nonoverlapping(self.suffix.as_ptr(), end, n),
+            }
+            Ok(Some(out))
         }
     }
 
@@ -82,26 +153,31 @@ impl Plain {
             let src = std::slice::from_raw_parts(ffi::PyUnicode_DATA(text.as_ptr()).cast::<T>(), n);
             let dst = ffi::PyUnicode_DATA(out.as_ptr()).cast::<T>();
             let body = dst.add(self.before);
+            if size_of::<T>() == 1 && n >= 64 {
+                // The following body copy overwrites any prefix padding.
+                std::ptr::copy_nonoverlapping(self.prefix.as_ptr(), dst.cast(), CAPACITY);
+                let end = body.add(n).cast::<u8>();
+                match self.after {
+                    5 => std::ptr::copy_nonoverlapping(self.suffix.as_ptr(), end, 5),
+                    10 => std::ptr::copy_nonoverlapping(self.suffix.as_ptr(), end, 10),
+                    n => std::ptr::copy_nonoverlapping(self.suffix.as_ptr(), end, n),
+                }
+            } else {
+                for (i, &c) in self.prefix[..self.before].iter().enumerate() {
+                    dst.add(i).write(c.into());
+                }
+                for (i, &c) in self.suffix[..self.after].iter().enumerate() {
+                    body.add(n + i).write(c.into());
+                }
+            }
             // Copy and check each block in one pass. A low control byte
             // sends us to the general renderer, including ESC and LF.
-            let low = if n >= 1024 {
+            let low = if n >= 4 * LANES {
                 copy_long::<T, LANES>(src, body)
             } else {
                 let mut minima = [T::from(255); LANES];
                 let (blocks, tail) = src.as_chunks::<LANES>();
-                let (groups, remaining) = blocks.as_chunks::<4>();
-                for (i, group) in groups.iter().enumerate() {
-                    body.add(i * 4 * LANES)
-                        .cast::<[[T; LANES]; 4]>()
-                        .write(*group);
-                    for k in 0..LANES {
-                        let a = group[0][k].min(group[1][k]);
-                        let b = group[2][k].min(group[3][k]);
-                        minima[k] = minima[k].min(a.min(b));
-                    }
-                }
-                for (j, block) in remaining.iter().enumerate() {
-                    let i = groups.len() * 4 + j;
+                for (i, block) in blocks.iter().enumerate() {
                     body.add(i * LANES).cast::<[T; LANES]>().write(*block);
                     for k in 0..LANES {
                         minima[k] = minima[k].min(block[k]);
@@ -114,12 +190,6 @@ impl Plain {
                 }
                 low
             };
-            for (i, &c) in self.prefix[..self.before].iter().enumerate() {
-                dst.add(i).write(c.into());
-            }
-            for (i, &c) in self.suffix[..self.after].iter().enumerate() {
-                body.add(n + i).write(c.into());
-            }
             if low <= T::from(27) {
                 if max == 127 && self.single_sgr() {
                     let bytes = std::slice::from_raw_parts(src.as_ptr().cast::<u8>(), n);

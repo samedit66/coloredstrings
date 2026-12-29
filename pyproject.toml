@@ -1,7 +1,7 @@
 [project]
 name = "coloredstrings"
 version = "4.0.1"
-description = "Fast ANSI terminal styling for Python with automatic pure Python fallback."
+description = "Fast ANSI terminal styling for Python powered by Rust."
 readme = "README.md"
 authors = [
     { name = "samedit66", email = "samedit66@yandex.ru" }
@@ -39,8 +39,8 @@ dependencies = []
 "Changelog" = "https://github.com/samedit66/coloredstrings/releases"
 
 [build-system]
-requires = ["uv_build>=0.14.0,<0.15"]
-build-backend = "uv_build"
+requires = ["maturin==1.17.3"]
+build-backend = "maturin"
 
 [dependency-groups]
 dev = [
@@ -84,3 +84,4 @@ unused-type-ignore-comment = "error"
 manifest-path = "native/Cargo.toml"
 python-source = "src"
 module-name = "coloredstrings._native"
+locked = true
