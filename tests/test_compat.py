@@ -58,6 +58,41 @@ def test_console_output() -> None:
 def test_chalk_aliases() -> None:
     style = chalk.red.bg_blue
     assert (
-        style("hi", mode=ColorMode.TRUE_COLOR) == "\033[31m\033[44mhi\033[49m\033[39m"
+        style("hi", mode=ColorMode.TRUE_COLOR) == "\033[31m\033[44mhi\033[39m\033[49m"
     )
     assert style("hi", mode=ColorMode.NO_COLOR) == "hi"
+
+
+def test_chalk_chains() -> None:
+    from coloredstrings.compat.yachalk import ChalkFactory
+
+    c = ChalkFactory()
+    saved = c.red
+    assert saved.red is saved
+    assert saved("") == "\033[31m\033[39m"
+    assert c.yellow.red("a" + c.blue("") + "b") == (
+        "\033[33m\033[31ma\033[34m\033[39m\033[31m\033[33mb\033[39m\033[39m"
+    )
+    assert saved.bold("x") == "\033[31m\033[1mx\033[39m\033[22m"
+    assert saved("x") == "\033[31mx\033[39m"
+    assert c.red("x") == "\033[31mx\033[39m"
+    assert (
+        c.bold.red("a\r\nb")
+        == "\033[1m\033[31ma\033[22m\033[39m\r\n\033[1m\033[31mb\033[22m\033[39m"
+    )
+    assert c.red("\033[0mx\033[0m") == "\033[31m\033[39m\033[0mx\033[0m\033[31m\033[39m"
+    assert c.style(("<em>", "</em>"))("x", 2, sep="/") == "<em>x/2</em>"
+    c.disable_all_ansi()
+    assert c.red("x") == "x"
+    assert c.visible.red("x") == ""
+    assert saved("x") == "\033[31mx\033[39m"
+
+
+def test_rgb_surrogates() -> None:
+    assert (
+        click.style("\ud800", fg=(0, 128, 255)) == "\033[38;2;0;128;255m\ud800\033[0m"
+    )
+    assert (
+        termcolor.colored("\ud800", on_color=(255, 128, 0), force_color=True)
+        == "\033[48;2;255;128;0m\ud800\033[0m"
+    )

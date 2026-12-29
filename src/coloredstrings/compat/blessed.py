@@ -4,17 +4,13 @@ import os
 import sys
 from typing import TextIO
 
-from ._ansi import BG, FG, sgr
-
-_ATTRS = dict(bold="1", dim="2", italic="3", underline="4", blink="5", reverse="7")
+from .._native import blessed_prefix as _prefix
+from .._native import blessed_text as _render
 
 
 class _Format(str):
     def __call__(self, *parts: str) -> str:
-        body = "".join(parts)
-        return (
-            self + body.replace("\033[m", "\033[m" + self) + "\033[m" if self else body
-        )
+        return _render(self, "".join(parts))
 
 
 class Terminal:
@@ -39,22 +35,7 @@ class Terminal:
     def __getattr__(self, name: str) -> _Format:
         if name.startswith("_"):
             raise AttributeError(name)
-        fg, sep, bg = name.partition("_on_")
-        if name.startswith("on_"):
-            fg, sep, bg = "", "on_", name[3:]
-        codes = []
-        while fg:
-            if fg in FG:
-                codes.append(sgr(FG[fg]))
-                break
-            key, _, fg = fg.partition("_")
-            if key not in _ATTRS:
-                raise AttributeError(name)
-            codes.append(sgr(_ATTRS[key]))
-        if sep:
-            if bg not in BG:
-                raise AttributeError(name)
-            codes.append(sgr(BG[bg]))
-        value = _Format("".join(codes) if self.normal else "")
+        prefix = _prefix(name)
+        value = _Format(prefix if self.normal else "")
         setattr(self, name, value)
         return value

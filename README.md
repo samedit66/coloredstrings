@@ -20,6 +20,7 @@
 <p align="center">
   <a href="#quick-start">Quick start</a> ·
   <a href="#benchmarks">Benchmarks</a> ·
+  <a href="#already-using-another-library">Migration</a> ·
   <a href="#colors">Colors</a> ·
   <a href="#styles">Styles</a> ·
   <a href="docs/guide.md">Guide</a>
@@ -41,6 +42,7 @@ print(cs.dim(f"  expected {cs.yellow('port')} in server.toml"))
 - **Nest freely.** Mix colors, backgrounds and attributes. The outer style resumes when the inner one ends.
 - **Make it yours.** Give your favorite styles names and build a theme with `cs.extend()`.
 - **Terminal aware.** Colors adapt to your terminal and switch off when you pipe output to a file.
+- **Switch in seconds.** [Six familiar styling APIs](#already-using-another-library) come with coloredstrings.
 - **Zero runtime dependencies.** Prebuilt wheels include the Rust core.
 
 ## Quick start
@@ -118,6 +120,30 @@ uv run python -m coloredstrings
 <!-- /benchmarks -->
 
 Apple M4 · Release builds · Median time per call · No terminal I/O · [Run both benchmarks ↗](benchmarks/README.md)
+
+## Already using another library?
+
+**Change your import. Keep your syntax. Get Rust performance.**
+
+```diff
+- from yachalk import chalk
++ from coloredstrings.compat.yachalk import chalk
+
+  print(chalk.green.bold("Build succeeded"))
+```
+
+**27× faster than yachalk** for repeated calls to `chalk.red.bg_blue(text)` with 32 ASCII characters on Apple M4. [See the benchmark ↗](benchmarks/compat.md)
+
+| Coming from | Your new import |
+| --- | --- |
+| Colorama | `from coloredstrings.compat.colorama import Fore, Back, Style` |
+| termcolor | `from coloredstrings.compat.termcolor import colored, cprint` |
+| Click | `from coloredstrings.compat import click` |
+| yachalk | `from coloredstrings.compat.yachalk import chalk` |
+| Blessed | `from coloredstrings.compat.blessed import Terminal` |
+| Rich | `from coloredstrings.compat.rich.console import Console` |
+
+All six experimental adapters ship with the standard install. They cover common styling calls. Check the [migration guide](docs/migration.md) for supported features and differences.
 
 ## Colors
 

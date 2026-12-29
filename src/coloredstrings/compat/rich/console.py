@@ -4,43 +4,7 @@ import os
 import sys
 from typing import TextIO
 
-from .._ansi import color, combine
-
-_ATTRS = dict(
-    bold="1",
-    dim="2",
-    italic="3",
-    underline="4",
-    blink="5",
-    reverse="7",
-    conceal="8",
-    strike="9",
-)
-
-
-def _paint(name: str, background: bool) -> str:
-    if name.startswith("#") and len(name) == 7:
-        r, g, b = bytes.fromhex(name[1:])
-        return color((r, g, b), background)
-    return color(name, background)
-
-
-def _render(body: str, style: str) -> str:
-    front, _, back = style.partition(" on ")
-    words = front.split()
-    codes = [v for k, v in _ATTRS.items() if k in words]
-    names = [word for word in words if word not in _ATTRS]
-    if names:
-        codes.append(_paint(names[-1], False))
-    if back:
-        codes.append(_paint(back, True))
-    if not codes or not body:
-        return body
-    if "\n" in body:
-        return "\n".join(
-            combine(line, codes) if line else "" for line in body.split("\n")
-        )
-    return combine(body, codes)
+from ..._native import rich_text as _render
 
 
 class Console:
@@ -70,7 +34,5 @@ class Console:
         )
         body = sep.join(objects).replace("\r", "")
         if enabled and not self._plain and style:
-            if self._no_color:
-                style = " ".join(w for w in style.split() if w in _ATTRS)
-            body = _render(body, style)
+            body = _render(body, style, self._no_color)
         file.write(body + end)

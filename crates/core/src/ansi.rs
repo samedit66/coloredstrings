@@ -71,7 +71,7 @@ impl Default for Frame {
     }
 }
 
-fn push_sgr(out: &mut String, n: u8) {
+pub fn push_sgr(out: &mut String, n: u8) {
     out.push_str(sgr(n, &mut [0; 6]));
 }
 

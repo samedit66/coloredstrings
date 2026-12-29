@@ -1,5 +1,6 @@
 mod attributes;
 mod color;
+mod compat;
 mod join;
 mod plain;
 mod style;
@@ -345,6 +346,7 @@ fn stylize<'py>(
 
 #[pymodule]
 fn _native(m: &Bound<'_, PyModule>) -> PyResult<()> {
+    compat::register(m)?;
     m.add_function(wrap_pyfunction!(unicode::strip_ansi, m)?)?;
     m.add_function(wrap_pyfunction!(color::palette, m)?)?;
     m.add_function(wrap_pyfunction!(color::ansi16, m)?)?;
