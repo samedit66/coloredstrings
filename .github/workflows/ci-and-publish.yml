@@ -12,7 +12,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: ci-and-publish-${{ github.ref }}
+  group: ci-and-publish-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -55,16 +55,12 @@ jobs:
       matrix:
         os: [ubuntu-latest, ubuntu-24.04-arm, windows-latest]
         python: ["3.11", "3.12", "3.13", "3.14", "3.15"]
-        # Reuse a single arm64 runner across all Python versions.
-        include:
-          - os: macos-latest
-            python: "3.11-3.15"
     steps:
       - uses: actions/checkout@v7.0.1
       - uses: astral-sh/setup-uv@v10.4.2
         with:
           version: "0.14.0"
-          python-version: ${{ runner.os == 'macOS' && '3.11' || matrix.python }}
+          python-version: ${{ matrix.python }}
       - name: Build manylinux wheel
         if: runner.os == 'Linux'
         uses: PyO3/maturin-action@v1.51.0
@@ -76,14 +72,7 @@ jobs:
       - name: Test installed native wheels
         shell: bash
         run: |
-          if [[ "$RUNNER_OS" == macOS ]]; then
-            for version in 3.11 3.12 3.13 3.14 3.15; do
-              echo "::group::CPython $version"
-              uv python install "$version"
-              UV_PYTHON="$version" UV_PROJECT_ENVIRONMENT=".venv-$version" bash scripts/test-wheels.sh
-              echo "::endgroup::"
-            done
-          elif [[ "$RUNNER_OS" == Linux ]]; then
+          if [[ "$RUNNER_OS" == Linux ]]; then
             bash scripts/test-wheels.sh --prebuilt
           else
             bash scripts/test-wheels.sh
@@ -94,9 +83,36 @@ jobs:
           path: dist/*.whl
           if-no-files-found: error
 
+  macos:
+    name: macos-latest / CPython 3.11-3.15
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/v')
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          version: "0.14.0"
+          python-version: "3.11"
+      - name: Build and test all Apple silicon wheels
+        shell: bash
+        run: |
+          for version in 3.11 3.12 3.13 3.14 3.15; do
+            echo "::group::CPython $version"
+            uv python install "$version"
+            UV_PYTHON="$version" UV_PROJECT_ENVIRONMENT=".venv-$version" bash scripts/test-wheels.sh
+            echo "::endgroup::"
+          done
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: wheel-macos-latest-3.11-3.15
+          path: dist/*.whl
+          if-no-files-found: error
+
   verify:
     name: Verify distribution matrix
-    needs: [portable, wheels]
+    needs: [portable, wheels, macos]
+    # A skipped macOS job is expected for branch pushes and pull requests.
+    if: ${{ !cancelled() && !failure() }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7.0.1
@@ -104,7 +120,7 @@ jobs:
         with:
           path: dist
           merge-multiple: true
-      - run: python3 scripts/check_dist.py
+      - run: python3 scripts/check_dist.py ${{ needs.macos.result == 'skipped' && '--without-macos' || '' }}
 
   publish:
     name: Publish tested artifacts

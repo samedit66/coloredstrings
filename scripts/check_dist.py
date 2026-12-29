@@ -1,16 +1,17 @@
 """Check the wheels from all CI runners before publishing them."""
 
+import argparse
 import tomllib
 from email.parser import BytesParser
 from pathlib import Path
 from zipfile import ZipFile
 
-PLATFORMS = (
-    "macosx_11_0_arm64",
+BRANCH_PLATFORMS = (
     "manylinux_2_28_x86_64",
     "manylinux_2_28_aarch64",
     "win_amd64",
 )
+PLATFORMS = (*BRANCH_PLATFORMS, "macosx_11_0_arm64")
 
 
 def check_dist(dist: Path, platforms: tuple[str, ...] = PLATFORMS) -> None:
@@ -48,4 +49,11 @@ def check_dist(dist: Path, platforms: tuple[str, ...] = PLATFORMS) -> None:
 
 
 if __name__ == "__main__":
-    check_dist(Path("dist"))
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--without-macos",
+        action="store_true",
+        help="Expect only Linux and Windows wheels for branch and PR checks.",
+    )
+    args = parser.parse_args()
+    check_dist(Path("dist"), BRANCH_PLATFORMS if args.without_macos else PLATFORMS)
