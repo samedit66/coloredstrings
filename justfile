@@ -29,6 +29,7 @@ test *args:
 # Measure Python and Rust release builds without changing published results.
 bench:
     uv sync --frozen --reinstall-package coloredstrings
+    uv run --no-sync python benchmarks/wrapper.py
     uv run --no-sync --with-requirements benchmarks/requirements.txt python benchmarks/run.py
 
 hooks:

@@ -201,9 +201,9 @@ Keep the development toolchain small. Prefer improving an existing command over 
 
 - Write documentation, comments and commit messages in English.
 - Always spell `coloredstrings` in lowercase.
-- Keep the README concise, visually distinctive and focused on user benefits.
-- Lead with working examples.
-- Keep detailed explanations in the guide.
+- Give readers a taste of coloredstrings in the root README. Lead with a few short, runnable examples that show what the API feels like to use.
+- Highlight only the key features and benefits. Keep the page easy to scan and link to the guide for details.
+- Keep Python wrapper internals, architecture and development workflows in contributor documentation. Put benchmark methodology in `benchmarks/README.md`.
 - Preserve the Spectrum visual identity.
 - Use concrete, measurable performance claims.
 - Avoid generic marketing filler, unnecessary repetition and excessive emojis.

@@ -295,3 +295,44 @@ def test_clicolor_handles_unavailable_isatty() -> None:
     stream = io.StringIO()
     stream.close()
     assert detect_color_support(stream) == ColorMode.NO_COLOR
+
+
+@pytest.mark.parametrize(
+    ("env", "tty", "expected"),
+    [
+        ({"FORCE_COLOR": "0", "CLICOLOR_FORCE": "3"}, True, ColorMode.NO_COLOR),
+        ({"NO_COLOR": "1", "CLICOLOR_FORCE": "3"}, True, ColorMode.NO_COLOR),
+        ({"CLICOLOR": "1", "TERM": "dumb"}, True, ColorMode.ANSI_16),
+        ({"TERM": "dumb", "CI": "1", "TRAVIS": "1"}, True, ColorMode.NO_COLOR),
+        ({"CI": "", "GITHUB_ACTIONS": ""}, False, ColorMode.ANSI_16),
+        ({"CI": "1", "TEAMCITY_VERSION": "10.0"}, True, ColorMode.NO_COLOR),
+        ({"TEAMCITY_VERSION": "9.1.0"}, False, ColorMode.ANSI_16),
+        ({"TEAMCITY_VERSION": "", "COLORTERM": "24bit"}, True, ColorMode.NO_COLOR),
+        ({"COLORTERM": "24BIT", "TERM_PROGRAM": "unknown"}, True, ColorMode.TRUE_COLOR),
+        ({"TERM_PROGRAM": "", "TERM": "xterm-256color"}, True, ColorMode.ANSI_16),
+        (
+            {"TERM_PROGRAM": "Apple_Terminal", "TERM_PROGRAM_VERSION": "bad"},
+            True,
+            ColorMode.ANSI_16,
+        ),
+        ({"COLORTERM": "", "TERM": "screen-256"}, True, ColorMode.EXTENDED_256),
+    ],
+)
+def test_detection_precedence(
+    env: dict[str, str], tty: bool, expected: ColorMode
+) -> None:
+    with (
+        mock.patch.dict(os.environ, env, clear=True),
+        mock.patch.object(sys.stdout, "isatty", return_value=tty),
+    ):
+        assert detect_color_support(sys.stdout) == expected
+
+
+@mock.patch.dict(os.environ, {"CI": "1", "GITHUB_ACTIONS": "1"}, clear=True)
+@mock.patch("platform.system", lambda: "Windows")
+@mock.patch("platform.version", lambda: "10.0.19045")
+def test_windows_precedes_ci() -> None:
+    with mock.patch.object(sys.stdout, "isatty", return_value=True):
+        assert detect_color_support(sys.stdout) == ColorMode.TRUE_COLOR
+    with mock.patch.object(sys.stdout, "isatty", return_value=False):
+        assert detect_color_support(sys.stdout) == ColorMode.NO_COLOR

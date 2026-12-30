@@ -1,11 +1,10 @@
-from __future__ import annotations
-
 from .color_support import ColorMode
 from .color_support import detect_color_support as _detect_color_support
 
 # Capture the terminal mode at import. Materialize styles on first use.
 _DEFAULT_MODE = _detect_color_support()
 
+# BEGIN generated exports
 __all__ = [
     "ColorMode",
     "StyleBuilder",
@@ -58,9 +57,10 @@ __all__ = [
     "white",
     "yellow",
 ]
+# END generated exports
 
 
-def _publish_defaults() -> None:
+def _publish_defaults():
     from .color_support import _prepare_output
     from .style_builder import StyleBuilder
 
@@ -73,7 +73,7 @@ def _publish_defaults() -> None:
     globals().update(exports, StyleBuilder=StyleBuilder, style=base)
 
 
-def __getattr__(name: str) -> object:
+def __getattr__(name):
     if name in {"types", "utils", "stylize", "style_builder", "ansi_conversions"}:
         from importlib import import_module
 
@@ -94,7 +94,7 @@ def __getattr__(name: str) -> object:
     return globals()["style"].__getattr__(name)
 
 
-def __dir__() -> list[str]:
+def __dir__():
     return __all__
 
 

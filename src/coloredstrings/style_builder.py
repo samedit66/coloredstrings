@@ -1,11 +1,14 @@
-from __future__ import annotations
-
-from collections.abc import Mapping
+from operator import attrgetter as _attrgetter
 
 from . import color_support, types
 from ._native import StyleBase, Transition, builder_type
 
 RgbTuple = tuple[int, int, int]
+
+
+def _alias(target):
+    # Look up the target on each instance so subclass overrides still apply.
+    return property(_attrgetter(target), doc=f"Alias for .{target}.")
 
 
 @builder_type
@@ -14,15 +17,15 @@ class StyleBuilder(StyleBase):
 
     def __init__(
         self,
-        fg: types.Color | None = None,
-        bg: types.Color | None = None,
-        attrs: frozenset[types.Attribute] = frozenset(),
-        next_color_for_bg: bool = False,
-        mode: types.ColorMode | None = None,
-        only_visible_if_colors_enabled: bool = False,
-        extensions: Mapping[str, StyleExtension] | None = None,
-        url: str | None = None,
-    ) -> None:
+        fg=None,
+        bg=None,
+        attrs=frozenset(),
+        next_color_for_bg=False,
+        mode=None,
+        only_visible_if_colors_enabled=False,
+        extensions=None,
+        url=None,
+    ):
         self._initialize(
             fg,
             bg,
@@ -39,7 +42,7 @@ class StyleBuilder(StyleBase):
         )
 
     @classmethod
-    def for_stream(cls, stream: object) -> StyleBuilder:
+    def for_stream(cls, stream):
         """Create styles using the color mode detected for this output stream."""
         return cls(
             mode=color_support._prepare_output(
@@ -47,48 +50,28 @@ class StyleBuilder(StyleBase):
             )
         )
 
-    def _render_args(
-        self,
-        *args: object,
-        sep: str = " ",
-        mode: types.ColorMode | None = None,
-    ) -> str:
+    def _render_args(self, *args, sep=" ", mode=None):
         """Normalize variadic calls and mode overrides before native rendering."""
         text = str(args[0]) if len(args) == 1 else sep.join(map(str, args))
         return self._render_text(text, mode)
 
-    def color_mode(self, mode: types.ColorMode) -> StyleBuilder:
+    def color_mode(self, mode):
         return self._replace(mode=mode)
 
-    on = Transition.background()
+    def link(self, url):
+        return self._replace(url=url)
 
-    black = Transition.color(types.Ansi16Color.BLACK)
-    red = Transition.color(types.Ansi16Color.RED)
-    green = Transition.color(types.Ansi16Color.GREEN)
-    yellow = Transition.color(types.Ansi16Color.YELLOW)
-    blue = Transition.color(types.Ansi16Color.BLUE)
-    magenta = Transition.color(types.Ansi16Color.MAGENTA)
-    cyan = Transition.color(types.Ansi16Color.CYAN)
-    white = Transition.color(types.Ansi16Color.WHITE)
-    bright_black = Transition.color(types.Ansi16Color.BRIGHT_BLACK)
+    def extend(self, style_dict=None, **styles):
+        """Merge a named theme. Keyword entries override the mapping."""
+        return self._replace(
+            extensions={
+                **self.extensions,
+                **(style_dict or {}),
+                **styles,
+            },
+        )
 
-    @property
-    def gray(self) -> StyleBuilder:
-        return self.bright_black
-
-    @property
-    def grey(self) -> StyleBuilder:
-        return self.bright_black
-
-    bright_red = Transition.color(types.Ansi16Color.BRIGHT_RED)
-    bright_green = Transition.color(types.Ansi16Color.BRIGHT_GREEN)
-    bright_yellow = Transition.color(types.Ansi16Color.BRIGHT_YELLOW)
-    bright_blue = Transition.color(types.Ansi16Color.BRIGHT_BLUE)
-    bright_magenta = Transition.color(types.Ansi16Color.BRIGHT_MAGENTA)
-    bright_cyan = Transition.color(types.Ansi16Color.BRIGHT_CYAN)
-    bright_white = Transition.color(types.Ansi16Color.BRIGHT_WHITE)
-
-    def __getattr__(self, color: str) -> StyleBuilder:
+    def __getattr__(self, color):
         """Resolve a theme extension or a named color in the current chain."""
         extension = self.extensions.get(color)
         if isinstance(extension, StyleBuilder):
@@ -102,7 +85,7 @@ class StyleBuilder(StyleBase):
         except ValueError:
             raise AttributeError(color) from None
 
-    def _with_extension(self, extension: StyleBuilder) -> StyleBuilder:
+    def _with_extension(self, extension):
         style = self
         if extension.fg is not None:
             style = style._with_color(extension.fg)
@@ -118,7 +101,7 @@ class StyleBuilder(StyleBase):
             extensions={**extension.extensions, **self.extensions},
         )
 
-    def hex(self, color_code: str) -> StyleBuilder:
+    def hex(self, color_code):
         import warnings
 
         warnings.warn(
@@ -126,73 +109,50 @@ class StyleBuilder(StyleBase):
         )
         return self.rgb(color_code)
 
+    on = Transition.background()
+    visible = Transition.visible()
+
+    black = Transition.color(types.Ansi16Color.BLACK)
+    red = Transition.color(types.Ansi16Color.RED)
+    green = Transition.color(types.Ansi16Color.GREEN)
+    yellow = Transition.color(types.Ansi16Color.YELLOW)
+    blue = Transition.color(types.Ansi16Color.BLUE)
+    magenta = Transition.color(types.Ansi16Color.MAGENTA)
+    cyan = Transition.color(types.Ansi16Color.CYAN)
+    white = Transition.color(types.Ansi16Color.WHITE)
+    bright_black = Transition.color(types.Ansi16Color.BRIGHT_BLACK)
+    bright_red = Transition.color(types.Ansi16Color.BRIGHT_RED)
+    bright_green = Transition.color(types.Ansi16Color.BRIGHT_GREEN)
+    bright_yellow = Transition.color(types.Ansi16Color.BRIGHT_YELLOW)
+    bright_blue = Transition.color(types.Ansi16Color.BRIGHT_BLUE)
+    bright_magenta = Transition.color(types.Ansi16Color.BRIGHT_MAGENTA)
+    bright_cyan = Transition.color(types.Ansi16Color.BRIGHT_CYAN)
+    bright_white = Transition.color(types.Ansi16Color.BRIGHT_WHITE)
+
     reset = Transition.attribute(types.Attribute.RESET)
     bold = Transition.attribute(types.Attribute.BOLD)
     dim = Transition.attribute(types.Attribute.DIM)
-
-    @property
-    def faint(self) -> StyleBuilder:
-        return self.dim
-
-    @property
-    def dark(self) -> StyleBuilder:
-        return self.dim
-
     italic = Transition.attribute(types.Attribute.ITALIC)
     underline = Transition.attribute(types.Attribute.UNDERLINE)
     blink = Transition.attribute(types.Attribute.SLOW_BLINK)
-
-    @property
-    def slow_blink(self) -> StyleBuilder:
-        return self.blink
-
     rapid_blink = Transition.attribute(types.Attribute.RAPID_BLINK)
     inverse = Transition.attribute(types.Attribute.INVERSE)
-
-    @property
-    def reverse(self) -> StyleBuilder:
-        return self.inverse
-
     hidden = Transition.attribute(types.Attribute.HIDDEN)
-
-    @property
-    def concealed(self) -> StyleBuilder:
-        return self.hidden
-
     strike = Transition.attribute(types.Attribute.STRIKE)
-
-    @property
-    def strikethrough(self) -> StyleBuilder:
-        return self.strike
-
     framed = Transition.attribute(types.Attribute.FRAMED)
     encircle = Transition.attribute(types.Attribute.ENCIRCLE)
-
-    @property
-    def circle(self) -> StyleBuilder:
-        return self.encircle
-
     overline = Transition.attribute(types.Attribute.OVERLINE)
     double_underline = Transition.attribute(types.Attribute.DOUBLE_UNDERLINE)
 
-    visible = Transition.visible()
-
-    def link(self, url: str) -> StyleBuilder:
-        return self._replace(url=url)
-
-    def extend(
-        self,
-        style_dict: Mapping[str, StyleExtension] | None = None,
-        **styles: StyleExtension,
-    ) -> StyleBuilder:
-        """Merge a named theme. Keyword entries override the mapping."""
-        return self._replace(
-            extensions={
-                **self.extensions,
-                **(style_dict or {}),
-                **styles,
-            },
-        )
+    gray = _alias("bright_black")
+    grey = _alias("bright_black")
+    faint = _alias("dim")
+    dark = _alias("dim")
+    slow_blink = _alias("blink")
+    reverse = _alias("inverse")
+    concealed = _alias("hidden")
+    strikethrough = _alias("strike")
+    circle = _alias("encircle")
 
 
 StyleExtension = str | RgbTuple | StyleBuilder

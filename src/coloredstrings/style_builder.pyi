@@ -164,14 +164,14 @@ class StyleBuilder:
 
     def __init__(
         self,
-        fg: types.Color | None = ...,
-        bg: types.Color | None = ...,
-        attrs: frozenset[types.Attribute] = ...,
-        next_color_for_bg: bool = ...,
-        mode: types.ColorMode | None = ...,
-        only_visible_if_colors_enabled: bool = ...,
-        extensions: Mapping[str, StyleExtension] | None = ...,
-        url: str | None = ...,
+        fg: types.Color | None = None,
+        bg: types.Color | None = None,
+        attrs: frozenset[types.Attribute] = frozenset(),
+        next_color_for_bg: bool = False,
+        mode: types.ColorMode | None = None,
+        only_visible_if_colors_enabled: bool = False,
+        extensions: Mapping[str, StyleExtension] | None = None,
+        url: str | None = None,
     ) -> None: ...
     @property
     def fg(self) -> types.Color | None: ...

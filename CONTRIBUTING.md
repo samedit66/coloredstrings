@@ -23,7 +23,9 @@ just test
 
 The [Rust core](crates/core/src) handles ANSI sequences, colors and UTF-8 rendering. The [CPython bindings](crates/python/src) handle vectorcall, Unicode storage and style state. The [Python package](src/coloredstrings) exposes the public API, terminal detection and logging. The independent Python renderer in `tests/reference.py` is only used for tests.
 
-Edit `crates/core/colors.csv` to change the CSS palette. Cargo builds the lookup table from that file. Run `just format` to regenerate the type hints. The CSV is only needed at build time.
+Edit `crates/core/colors.csv` to change the CSS palette. Cargo builds the lookup table from that file. Run `just format` to regenerate the type hints and the package's static `__all__` list. The generator discovers style exports from `StyleBuilder` transitions and alias properties. The CSV is only needed at build time.
+
+Keep public types for `__init__.py` and `style_builder.py` in the matching `.pyi` files. Python does not load these annotations at runtime. Keep runtime docstrings and the importable aliases `RgbTuple` and `StyleExtension` in Python. Run `just check` to verify package exports, builder parameters and type completeness.
 
 To check the installable source archive, run `uv build --no-sources`. This builds the wheel from the sdist. Use `bash scripts/test-wheels.sh --prebuilt` in a fresh environment to test the installed wheel.
 
