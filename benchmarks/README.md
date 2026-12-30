@@ -12,18 +12,6 @@ The Python chart uses `bold_red_reused` on CPython 3.11.15 with 32 and 1,024 ASC
 
 The script also tests plain red, inline styles and nested resets. In the reset case only coloredstrings restored the outer style. Inspect the printed escape sequences to see the difference.
 
-### Python wrapper
-
-[wrapper.py](wrapper.py) measures import, first use, aliases, subclass overrides, prepared styles and terminal detection. It runs with `FORCE_COLOR=1` until the terminal tests. Each run starts a fresh interpreter with `-S` and collects garbage before timing the import. The CSV records 60 cold samples and 15 warmed rounds per case in nanoseconds. The first `strip_ansi` measurement follows styling. Garbage collection can shift costs between stages, so compare their combined time in `import_style_strip` too.
-
-Run `just bench` for the current checkout. To compare two checkouts, build each with the same CPython version and `uv sync --frozen --reinstall-package coloredstrings`. Then run the following command from the current checkout.
-
-```sh
-uv run --no-sync python benchmarks/wrapper.py --baseline ../coloredstrings-main/src
-```
-
-The script alternates checkout order and pairs hash seeds. Both versions appear in `target/benchmarks/wrapper.csv`. The published charts use separate measurements.
-
 ## Rust
 
 ```sh
