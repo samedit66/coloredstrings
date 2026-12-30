@@ -1,6 +1,28 @@
+import subprocess
+import sys
+
 import pytest
 
 from coloredstrings import utils
+
+
+def test_strip_ansi_leaves_palette_lazy() -> None:
+    subprocess.run(
+        [
+            sys.executable,
+            "-c",
+            """
+import coloredstrings as cs
+assert cs.strip_ansi("\\x1b[31mred\\x1b[0m") == "red"
+assert "_NAMED_COLORS" not in vars(cs.utils)
+from coloredstrings.utils import _NAMED_COLORS
+assert _NAMED_COLORS["red"] == (255, 0, 0)
+assert cs.utils._NAMED_COLORS is _NAMED_COLORS
+assert not hasattr(cs.utils, "missing")
+""",
+        ],
+        check=True,
+    )
 
 
 @pytest.mark.parametrize(

@@ -2,6 +2,8 @@
 The tests below are a direct port of the tests found in https://github.com/bluenote10/yachalk/blob/master/tests/test_chalk.py.
 """
 
+from typing import Self
+
 import pytest
 
 from coloredstrings import ColorMode, StyleBuilder
@@ -14,6 +16,72 @@ def style() -> StyleBuilder:
 
 def test_empty_str(style: StyleBuilder) -> None:
     assert style.red("") == ""
+
+
+def test_aliases_follow_subclass_overrides() -> None:
+    class CustomStyle(StyleBuilder):
+        @property
+        def dim(self) -> "CustomStyle":
+            return self.bold
+
+    custom = CustomStyle(mode=ColorMode.ANSI_16)
+    assert custom.faint is custom.dark is custom.bold
+
+
+@pytest.mark.parametrize(
+    ("alias", "target"),
+    [
+        ("gray", "bright_black"),
+        ("grey", "bright_black"),
+        ("faint", "dim"),
+        ("dark", "dim"),
+        ("slow_blink", "blink"),
+        ("reverse", "inverse"),
+        ("concealed", "hidden"),
+        ("strikethrough", "strike"),
+        ("circle", "encircle"),
+    ],
+)
+def test_aliases_share_transitions_and_follow_replacements(
+    alias: str, target: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    class CustomStyle(StyleBuilder):
+        pass
+
+    style = CustomStyle(mode=ColorMode.ANSI_16).red
+    assert getattr(style, alias) is getattr(style, target)
+    with pytest.raises(AttributeError):
+        setattr(style, alias, style.bold)
+
+    monkeypatch.setattr(CustomStyle, target, property(lambda self: self.bold))
+    assert getattr(style, alias) is style.bold
+    base = StyleBuilder(mode=ColorMode.ANSI_16)
+    assert getattr(base, alias) is getattr(base, target)
+
+
+def test_aliases_follow_multiple_inheritance() -> None:
+    class AlternateDim(StyleBuilder):
+        @property
+        def dim(self) -> Self:
+            return self.italic
+
+    class First(StyleBuilder):
+        pass
+
+    class Combined(First, AlternateDim):
+        pass
+
+    style = Combined(mode=ColorMode.ANSI_16).red
+    assert style.faint is style.dark is style.italic
+
+
+def test_aliases_respect_getattribute() -> None:
+    class CustomStyle(StyleBuilder):
+        def __getattribute__(self, name: str) -> object:
+            return super().__getattribute__("blue" if name == "bright_black" else name)
+
+    style = CustomStyle(mode=ColorMode.ANSI_16).on
+    assert style.gray is style.grey is style.blue
 
 
 def test_visible(style: StyleBuilder) -> None:

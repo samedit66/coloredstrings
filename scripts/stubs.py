@@ -2,20 +2,64 @@
 
 import argparse
 import csv
+import inspect
 import subprocess
 from pathlib import Path
 from textwrap import indent
 
-import coloredstrings as cs
-from coloredstrings.types import Ansi16Color, Attribute
+from coloredstrings._native import Transition
+from coloredstrings.style_builder import StyleBuilder
+from coloredstrings.types import Ansi16Color, Attribute, ColorMode
 
 ROOT = Path(__file__).resolve().parents[1]
 PACKAGE = ROOT / "src/coloredstrings"
+STYLE_NAMES = {
+    name
+    for name, descriptor in inspect.getmembers_static(StyleBuilder)
+    if not name.startswith("_") and isinstance(descriptor, (Transition, property))
+}
+PACKAGE_EXPORTS = {
+    "ColorMode",
+    "StyleBuilder",
+    "style",
+    "strip_ansi",
+    "color256",
+    "color_mode",
+    "extend",
+    "link",
+    "rgb",
+}
 with (ROOT / "crates/core/colors.csv").open(encoding="ascii") as palette:
     _NAMED_COLORS: dict[str, tuple[int, int, int]] = {
         row["name"]: (int(row["r"]), int(row["g"]), int(row["b"]))
         for row in csv.DictReader(palette)
     }
+
+
+def style_description(name: str, style: object) -> str:
+    if not isinstance(style, StyleBuilder):
+        raise ValueError(
+            f"StyleBuilder.{name} returned {type(style).__name__}, expected a style"
+        )
+    color = style.fg
+    if (
+        style.bg is None
+        and not style.next_color_for_bg
+        and not style.only_visible_if_colors_enabled
+        and style.url is None
+        and not style.extensions
+    ):
+        if isinstance(color, Ansi16Color) and not style.attrs:
+            label = color.name.lower().replace("_", " ")
+            return f"Terminal {label}. ANSI {color.value.start} foreground, {color.as_bg().start} background."
+        if color is None and len(style.attrs) == 1:
+            (attr,) = style.attrs
+            label = attr.name.lower().replace("_", " ").capitalize()
+            return f"{label} (ANSI {attr.value.start})."
+    raise ValueError(
+        f"Unsupported StyleBuilder.{name} transition. Expected one ANSI foreground "
+        "or one text attribute. Add an explicit description for this style."
+    )
 
 
 def descriptions() -> dict[str, str]:
@@ -24,37 +68,15 @@ def descriptions() -> dict[str, str]:
         for name, (r, g, b) in _NAMED_COLORS.items()
     }
     # Standard terminal colors take precedence over CSS names, e.g. green.
-    for color in Ansi16Color:
-        name = color.name.lower()
-        docs[name] = (
-            f"Terminal {name.replace('_', ' ')}. ANSI {color.value.start} foreground, {color.as_bg().start} background."
-        )
-    for attr in Attribute:
-        name = attr.name.lower()
-        docs[name] = f"{name.replace('_', ' ').capitalize()} (ANSI {attr.value.start})."
-    for alias, original in {
-        "gray": "bright_black",
-        "grey": "bright_black",
-        "dark": "dim",
-        "faint": "dim",
-        "blink": "slow_blink",
-        "reverse": "inverse",
-        "concealed": "hidden",
-        "strikethrough": "strike",
-        "circle": "encircle",
-    }.items():
-        docs[alias] = docs[original]
+    base = StyleBuilder(mode=ColorMode.NO_COLOR)
+    for name in STYLE_NAMES - {"on", "visible"}:
+        # Resolve aliases through the same descriptors as the public API.
+        docs[name] = style_description(name, getattr(base, name))
     docs["on"] = "Apply the next color to the background."
     docs["visible"] = "Hide the entire string when colors are disabled."
-    exports = {
-        k
-        for k in cs.__all__
-        if k != "style" and isinstance(getattr(cs, k), cs.StyleBuilder)
-    }
-    if docs.keys() != exports | _NAMED_COLORS.keys():
-        raise ValueError(
-            f"Unmatched styles: {docs.keys() ^ (exports | _NAMED_COLORS.keys())}"
-        )
+    expected = {item.name.lower() for item in (*Ansi16Color, *Attribute)}
+    if missing := expected - STYLE_NAMES:
+        raise ValueError(f"Missing terminal styles: {sorted(missing)}")
     return docs
 
 
@@ -94,6 +116,20 @@ def replace_block(text: str, name: str, block: str) -> str:
     )
 
 
+def update(path: Path, new: str, check: bool) -> None:
+    formatted = subprocess.run(
+        ["ruff", "format", "--stdin-filename", str(path), "-"],
+        input=new,
+        text=True,
+        capture_output=True,
+        check=True,
+    ).stdout
+    if formatted != path.read_text(encoding="utf-8"):
+        if check:
+            raise SystemExit(f"{path.name} is stale. Run just format.")
+        path.write_text(formatted, encoding="utf-8")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true")
@@ -107,17 +143,14 @@ def main() -> None:
             new = replace_block(
                 new, "colors", f"_NamedColor: TypeAlias = Literal[{names}]"
             )
-        new = subprocess.run(
-            ["ruff", "format", "--stdin-filename", str(path), "-"],
-            input=new,
-            text=True,
-            capture_output=True,
-            check=True,
-        ).stdout
-        if new != old:
-            if args.check:
-                raise SystemExit(f"{path.name} is stale. Run just format.")
-            path.write_text(new, encoding="utf-8")
+        update(path, new, args.check)
+
+    path = PACKAGE / "__init__.py"
+    exports = sorted(PACKAGE_EXPORTS | STYLE_NAMES)
+    new = replace_block(
+        path.read_text(encoding="utf-8"), "exports", f"__all__ = {exports!r}"
+    )
+    update(path, new, args.check)
 
 
 if __name__ == "__main__":

@@ -28,173 +28,141 @@ def _prepare_output(mode: ColorMode, stream: object | None = None) -> ColorMode:
 
 
 def detect_color_support(stream: object | None = None) -> ColorMode:
-    """
-    Detect the best ColorMode available for the given stream and environment.
+    """Detect color support for the given stream, defaulting to current stdout.
 
-    The function tries, in order:
-     - `--no-color`, `--color` command line flags
-     - FORCE_COLOR environment variable
-     - NO_COLOR environment variable
-     - CLICOLOR_FORCE / CLICOLOR environment variable
-     - TERM == "dumb" => NO_COLOR
-     - Windows version heuristics
-     - CI / TEAMCITY heuristics
-     - non-tty -> NO_COLOR
-     - COLORTERM / TERM_PROGRAM / TERM heuristics
-     - fallback -> NO_COLOR
+    Command-line flags take precedence over environment overrides. Windows
+    capabilities then take precedence over CI and terminal hints.
     """
     if stream is None:
         stream = sys.stdout
 
-    # -1) Check for --no-color and --color
     if "--no-color" in sys.argv:
         return ColorMode.NO_COLOR
-
-    # Until a better strategy developed, return 16 colors mode
     if "--color" in sys.argv:
         return ColorMode.ANSI_16
 
-    # 0) explicit override
     forced = _get_env_force_color("FORCE_COLOR")
     if forced is not None:
         return forced
-
-    # 1) https://no-color.org/
-    no_color = os.environ.get("NO_COLOR")
-    if no_color is not None and len(no_color) != 0:
+    if os.environ.get("NO_COLOR"):
         return ColorMode.NO_COLOR
 
-    # 2) https://bixense.com/clicolors/
-    cliforce_color = _get_env_force_color("CLICOLOR_FORCE")
-    if cliforce_color is not None:
-        return cliforce_color
+    forced = _get_env_force_color("CLICOLOR_FORCE")
+    if forced is not None:
+        return forced
 
-    # isatty check (if stream doesn't have isatty, assume not a tty)
     try:
         is_tty = bool(getattr(stream, "isatty")())
     except Exception:
         is_tty = False
 
-    clicolor = os.environ.get("CLICOLOR")
-    if clicolor is not None and len(clicolor) != 0:
+    if os.environ.get("CLICOLOR"):
         return ColorMode.ANSI_16 if is_tty else ColorMode.NO_COLOR
 
-    # 3) quick checks
-    if os.environ.get("TERM", "").lower() == "dumb":
+    term = os.environ.get("TERM", "")
+    if term.lower() == "dumb":
         return ColorMode.NO_COLOR
 
-    # Without a TTY, only CI detection below could still enable color.
+    # Only CI can enable color on redirected output after explicit overrides.
     if not is_tty and "CI" not in os.environ and "TEAMCITY_VERSION" not in os.environ:
         return ColorMode.NO_COLOR
 
-    # 4) Windows heuristics
     import platform
 
     if platform.system() == "Windows":
         if not is_tty:
             return ColorMode.NO_COLOR
-        # platform.version() may be something like "10.0.19041"
         try:
-            parts = platform.version().split(".")
-            if len(parts) >= 3:
-                major = int(parts[0])
-                build = int(parts[2])
-                # Windows 10+ and build numbers that support features
-                if major >= 10:
-                    if build >= 14931:
-                        return ColorMode.TRUE_COLOR
-                    if build >= 10586:
-                        return ColorMode.EXTENDED_256
+            return _windows_mode(platform.version())
         except Exception:
-            # If parsing fails, fall back to ANSI as conservative default for Windows.
-            pass
-        return ColorMode.ANSI_16
+            # The system version can be unavailable or malformed.
+            return ColorMode.ANSI_16
 
-    # 5) CI detection
     if "CI" in os.environ:
-        # common CI providers that support basic color
-        known_ci_vars = [
-            "TRAVIS",
-            "CIRCLECI",
-            "APPVEYOR",
-            "GITLAB_CI",
-            "GITHUB_ACTIONS",
-            "BUILDKITE",
-            "DRONE",
-        ]
-        if (
-            any(name in os.environ for name in known_ci_vars)
-            or os.environ.get("CI_NAME") == "codeship"
-        ):
-            return ColorMode.ANSI_16
-        # unknown CI - be conservative
-        return ColorMode.NO_COLOR
-
-    # 6) TeamCity special-case
-    if "TEAMCITY_VERSION" in os.environ:
-        import re
-
-        team_city_version = os.environ["TEAMCITY_VERSION"]
-        m = re.search(r"^(9\.(0*[1-9]\d*)\.|\d{2,}\.)", team_city_version)
-        if m:
-            return ColorMode.ANSI_16
-        return ColorMode.NO_COLOR
-
+        return _ci_mode()
+    teamcity = os.environ.get("TEAMCITY_VERSION")
+    if teamcity is not None:
+        return _teamcity_mode(teamcity)
     if not is_tty:
         return ColorMode.NO_COLOR
+    return _terminal_mode(term)
 
-    # 8) COLORTERM indicating truecolor
-    colorterm = os.environ.get("COLORTERM", "").lower()
-    if colorterm == "truecolor" or colorterm == "24bit":
-        return ColorMode.TRUE_COLOR
-    if colorterm == "ansi256":
-        return ColorMode.EXTENDED_256
-    if colorterm == "ansi":
-        return ColorMode.ANSI_16
 
-    # 9) TERM_PROGRAM heuristics (iTerm, Apple Terminal, etc.)
-    if "TERM_PROGRAM" in os.environ:
-        term_program = os.environ.get("TERM_PROGRAM", "")
-        term_program_version_str = os.environ.get("TERM_PROGRAM_VERSION")
-        term_program_version = None
-        try:
-            if term_program_version_str:
-                term_program_version = int(term_program_version_str.split(".")[0])
-        except Exception:
-            # if version parsing fails, fall back to ANSI_16
-            return ColorMode.ANSI_16
-
-        if term_program == "iTerm.app":
-            if term_program_version is not None:
-                return (
-                    ColorMode.TRUE_COLOR
-                    if term_program_version >= 3
-                    else ColorMode.EXTENDED_256
-                )
-            return ColorMode.ANSI_16
-        if term_program == "Apple_Terminal":
+def _windows_mode(version: str) -> ColorMode:
+    parts = version.split(".")
+    if len(parts) >= 3 and int(parts[0]) >= 10:
+        build = int(parts[2])
+        if build >= 14931:
+            return ColorMode.TRUE_COLOR
+        if build >= 10586:
             return ColorMode.EXTENDED_256
-        return ColorMode.ANSI_16
+    return ColorMode.ANSI_16
 
-    # 10) TERM environment checks
-    import re
 
-    term = os.environ.get("TERM", "")
-    if term and re.search(r"-256(color)?$", term):
-        return ColorMode.EXTENDED_256
-
-    # match common terminal names that usually support ANSI basic colors
-    if term and re.search(
-        r"^(screen|xterm|vt100|vt220|rxvt)|color|ansi|cygwin|linux", term
+def _ci_mode() -> ColorMode:
+    providers = (
+        "TRAVIS",
+        "CIRCLECI",
+        "APPVEYOR",
+        "GITLAB_CI",
+        "GITHUB_ACTIONS",
+        "BUILDKITE",
+        "DRONE",
+    )
+    if (
+        any(name in os.environ for name in providers)
+        or os.environ.get("CI_NAME") == "codeship"
     ):
         return ColorMode.ANSI_16
-
-    # 11) generic COLORTERM presence -> basic ANSI
-    if "COLORTERM" in os.environ:
-        return ColorMode.ANSI_16
-
-    # 12) fallback
     return ColorMode.NO_COLOR
+
+
+def _teamcity_mode(version: str) -> ColorMode:
+    import re
+
+    if re.search(r"^(9\.(0*[1-9]\d*)\.|\d{2,}\.)", version):
+        return ColorMode.ANSI_16
+    return ColorMode.NO_COLOR
+
+
+def _terminal_mode(term: str) -> ColorMode:
+    colorterm = os.environ.get("COLORTERM")
+    if colorterm:
+        hint = colorterm.lower()
+        if hint in ("truecolor", "24bit"):
+            return ColorMode.TRUE_COLOR
+        if hint == "ansi256":
+            return ColorMode.EXTENDED_256
+        if hint == "ansi":
+            return ColorMode.ANSI_16
+
+    program = os.environ.get("TERM_PROGRAM")
+    if program is not None:
+        return _program_mode(program, os.environ.get("TERM_PROGRAM_VERSION"))
+
+    if term:
+        import re
+
+        if re.search(r"-256(color)?$", term):
+            return ColorMode.EXTENDED_256
+        if re.search(r"^(screen|xterm|vt100|vt220|rxvt)|color|ansi|cygwin|linux", term):
+            return ColorMode.ANSI_16
+
+    # Even an empty COLORTERM indicates basic ANSI support.
+    return ColorMode.ANSI_16 if colorterm is not None else ColorMode.NO_COLOR
+
+
+def _program_mode(program: str, version: str | None) -> ColorMode:
+    if version:
+        try:
+            major = int(version.split(".", 1)[0])
+        except ValueError:
+            return ColorMode.ANSI_16
+        if program == "iTerm.app":
+            return ColorMode.TRUE_COLOR if major >= 3 else ColorMode.EXTENDED_256
+    if program == "Apple_Terminal":
+        return ColorMode.EXTENDED_256
+    return ColorMode.ANSI_16
 
 
 def _get_env_force_color(

@@ -61,6 +61,9 @@ target-version = "py311"
 extend-select = ["ANN", "I", "RUF022"]
 
 [tool.ruff.lint.per-file-ignores]
+# Public signatures live in adjacent stubs and are checked by tests/test_stub_contract.py.
+"src/coloredstrings/__init__.py" = ["ANN"]
+"src/coloredstrings/style_builder.py" = ["ANN"]
 "tests/test_styles.py" = ["ANN"]
 "tests/test_logger.py" = ["ANN"]
 "tests/test_utils.py" = ["ANN"]
