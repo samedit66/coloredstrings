@@ -1,5 +1,15 @@
 # Changelog
 
+## 5.0.1
+
+- Style aliases such as `faint` and `gray` resolve faster and still follow overrides in subclasses.
+- `strip_ansi()` no longer loads the named color palette on first use. Terminal detection reuses environment lookups.
+- The package exports and type stubs are generated from the same style definitions.
+
+### Runtime introspection
+
+The Python wrappers in `coloredstrings` and `coloredstrings.style_builder` now keep their annotations in bundled `.pyi` files. Calls, parameter names and defaults are unchanged. Tools using `inspect.signature()` or `typing.get_type_hints()` no longer see those inline annotations. Alias properties use `operator.attrgetter` as their getter, so `property.fget` is no longer a Python function.
+
 ## 5.0.0
 
 coloredstrings now renders styles in Rust. Python calls still return ordinary `str` values, with zero runtime dependencies.
